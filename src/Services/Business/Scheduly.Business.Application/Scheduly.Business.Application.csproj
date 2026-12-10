@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Scheduly.Business.Application</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Scheduly.Business.Domain\Scheduly.Business.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Scheduly.BuildingBlocks.Application\Scheduly.BuildingBlocks.Application.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Scheduly.BuildingBlocks.Messaging</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Scheduly.Catalog.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>
