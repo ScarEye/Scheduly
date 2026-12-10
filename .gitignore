@@ -1,0 +1,36 @@
+# Build
+bin/
+obj/
+artifacts/
+TestResults/
+coverage/
+*.nupkg
+
+# IDE
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Secrets and local overrides
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.snk
+
+# Node (Phase 8)
+node_modules/
+dist/
+.vite/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Plans and docs stay local and are not pushed
+*.md
