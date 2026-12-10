@@ -128,12 +128,19 @@ public sealed class AdminBusinessController(ListBusinesses listBusinesses, Chang
 [ApiController]
 [Authorize(AuthenticationSchemes = SchedulyAuthentication.InternalScheme, Policy = "BusinessProfileRead")]
 [Route("internal/businesses")]
-public sealed class InternalBusinessController(GetBusinessBySlug getBusinessBySlug) : ControllerBase
+public sealed class InternalBusinessController(GetBusinessBySlug getBusinessBySlug, GetBookingContext getBookingContext) : ControllerBase
 {
     [HttpGet("by-slug/{slug}")]
     public async Task<IActionResult> BySlug(string slug, CancellationToken cancellationToken)
     {
         var result = await getBusinessBySlug.ExecuteAsync(slug, cancellationToken);
+        return ApiResults.From(this, result, Ok);
+    }
+
+    [HttpGet("{businessId:guid}/booking-context")]
+    public async Task<IActionResult> BookingContext(Guid businessId, CancellationToken cancellationToken)
+    {
+        var result = await getBookingContext.ExecuteAsync(businessId, cancellationToken);
         return ApiResults.From(this, result, Ok);
     }
 }

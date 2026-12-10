@@ -1,8 +1,27 @@
+using Scheduly.Availability.Application;
+using Scheduly.Availability.Infrastructure;
 using Scheduly.BuildingBlocks.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddSchedulyDefaults(usesDatabase: true);
+builder.Services.AddAvailabilityApplication();
+builder.Services.AddAvailabilityInfrastructure(builder.Configuration);
+builder.Services.AddSchedulyAuthentication(builder.Configuration);
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AvailabilityRead", policy =>
+    {
+        policy.AddAuthenticationSchemes(SchedulyAuthentication.InternalScheme);
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("scope", "availability.slots.read");
+    });
+});
 
 var app = builder.Build();
-app.UseSchedulyDefaults(mapControllers: true);
+app.UseSchedulyDefaults(mapControllers: false);
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
 app.Run();
+
+public partial class Program;

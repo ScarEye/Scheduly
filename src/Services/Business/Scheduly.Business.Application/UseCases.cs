@@ -332,6 +332,27 @@ public sealed class ChangeBusinessStatus(IBusinessRepository businesses, TimePro
     }
 }
 
+public sealed class GetBookingContext(IBusinessRepository businesses)
+{
+    public async Task<Result<BookingContextResponse>> ExecuteAsync(Guid businessId, CancellationToken cancellationToken)
+    {
+        var profile = await businesses.FindByIdAsync(businessId, cancellationToken);
+        if (profile is null)
+        {
+            return Result<BookingContextResponse>.Fail(FailureCodes.NotFound, "Business was not found.");
+        }
+
+        var response = BusinessMapping.ToResponse(profile);
+        return Result<BookingContextResponse>.Success(new BookingContextResponse(
+            response.Id,
+            response.TimeZoneId,
+            response.Status,
+            profile.AcceptsBookings,
+            response.Policy,
+            response.Hours));
+    }
+}
+
 public sealed class GetBusinessBySlug(IBusinessRepository businesses)
 {
     public async Task<Result<PublicBusinessResponse>> ExecuteAsync(string slug, CancellationToken cancellationToken)

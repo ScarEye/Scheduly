@@ -18,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<ListBusinesses>();
         services.AddScoped<ChangeBusinessStatus>();
         services.AddScoped<GetBusinessBySlug>();
+        services.AddScoped<GetBookingContext>();
         return services;
     }
 }

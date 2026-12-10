@@ -85,6 +85,14 @@ public sealed record AdminBusinessResponse(Guid Id, string Name, string Slug, st
 
 public sealed record PublicBusinessResponse(Guid BusinessId, string Slug, bool AcceptsBookings);
 
+public sealed record BookingContextResponse(
+    Guid BusinessId,
+    string TimeZoneId,
+    string Status,
+    bool AcceptsBookings,
+    PolicyResponse Policy,
+    IReadOnlyList<HoursResponse> Hours);
+
 public sealed record SlugAvailabilityResponse(string Slug, bool Available);
 
 public static class BusinessMapping

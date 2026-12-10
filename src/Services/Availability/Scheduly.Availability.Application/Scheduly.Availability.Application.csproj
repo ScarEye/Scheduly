@@ -6,4 +6,7 @@
     <ProjectReference Include="..\Scheduly.Availability.Domain\Scheduly.Availability.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Scheduly.BuildingBlocks.Application\Scheduly.BuildingBlocks.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
 </Project>
