@@ -97,12 +97,19 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_identity;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+      ConnectionStrings__Redis: redis:6379
+      Smtp__Host: mailpit
+      Smtp__Port: "1025"
+      PlatformAdmin__Email: ${PLATFORM_ADMIN_EMAIL:-}
+      PlatformAdmin__Password: ${PLATFORM_ADMIN_PASSWORD:-}
     entrypoint: ["dotnet", "Scheduly.Identity.Api.dll"]
     ports:
       - "8082:8080"
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_started
     healthcheck: *http-ready
 
   business:
@@ -115,11 +122,14 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_business;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+      Identity__BaseUrl: http://identity:8080
     entrypoint: ["dotnet", "Scheduly.Business.Api.dll"]
     ports:
       - "8083:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      identity:
         condition: service_healthy
     healthcheck: *http-ready
 
