@@ -1,0 +1,217 @@
+name: scheduly
+
+x-http-ready: &http-ready
+  test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/health/ready || exit 1"]
+  interval: 5s
+  timeout: 5s
+  retries: 20
+  start_period: 20s
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-scheduly}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scheduly_dev_password}
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-scheduly} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  gateway:
+    image: scheduly-gateway
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      args:
+        PROJECT: src/ApiGateway/Scheduly.ApiGateway/Scheduly.ApiGateway.csproj
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+    entrypoint: ["dotnet", "Scheduly.ApiGateway.dll"]
+    ports:
+      - "8080:8080"
+    depends_on:
+      booking-bff:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+      business:
+        condition: service_healthy
+      employee:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      availability:
+        condition: service_healthy
+      appointment:
+        condition: service_healthy
+      notification:
+        condition: service_healthy
+    healthcheck: *http-ready
+
+  booking-bff:
+    image: scheduly-booking-bff
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      args:
+        PROJECT: src/Bff/Scheduly.BookingBff/Scheduly.BookingBff.csproj
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+    entrypoint: ["dotnet", "Scheduly.BookingBff.dll"]
+    ports:
+      - "8081:8080"
+    healthcheck: *http-ready
+
+  identity:
+    image: scheduly-identity
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      args:
+        PROJECT: src/Services/Identity/Scheduly.Identity.Api/Scheduly.Identity.Api.csproj
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_identity;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+    entrypoint: ["dotnet", "Scheduly.Identity.Api.dll"]
+    ports:
+      - "8082:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *http-ready
+
+  business:
+    image: scheduly-business
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      args:
+        PROJECT: src/Services/Business/Scheduly.Business.Api/Scheduly.Business.Api.csproj
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_business;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+    entrypoint: ["dotnet", "Scheduly.Business.Api.dll"]
+    ports:
+      - "8083:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *http-ready
+
+  employee:
+    image: scheduly-employee
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      args:
+        PROJECT: src/Services/Employee/Scheduly.Employee.Api/Scheduly.Employee.Api.csproj
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_employee;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+    entrypoint: ["dotnet", "Scheduly.Employee.Api.dll"]
+    ports:
+      - "8084:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *http-ready
+
+  catalog:
+    image: scheduly-catalog
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      args:
+        PROJECT: src/Services/Catalog/Scheduly.Catalog.Api/Scheduly.Catalog.Api.csproj
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_catalog;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+    entrypoint: ["dotnet", "Scheduly.Catalog.Api.dll"]
+    ports:
+      - "8085:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *http-ready
+
+  availability:
+    image: scheduly-availability
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      args:
+        PROJECT: src/Services/Availability/Scheduly.Availability.Api/Scheduly.Availability.Api.csproj
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_availability;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+    entrypoint: ["dotnet", "Scheduly.Availability.Api.dll"]
+    ports:
+      - "8086:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *http-ready
+
+  appointment:
+    image: scheduly-appointment
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      args:
+        PROJECT: src/Services/Appointment/Scheduly.Appointment.Api/Scheduly.Appointment.Api.csproj
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_appointment;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+    entrypoint: ["dotnet", "Scheduly.Appointment.Api.dll"]
+    ports:
+      - "8087:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *http-ready
+
+  notification:
+    image: scheduly-notification
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      args:
+        PROJECT: src/Services/Notification/Scheduly.Notification.Api/Scheduly.Notification.Api.csproj
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_notification;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+    entrypoint: ["dotnet", "Scheduly.Notification.Api.dll"]
+    ports:
+      - "8088:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck: *http-ready
+
+volumes:
+  postgres-data:

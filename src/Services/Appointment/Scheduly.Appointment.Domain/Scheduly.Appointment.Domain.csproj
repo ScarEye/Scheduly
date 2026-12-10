@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Scheduly.Appointment.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

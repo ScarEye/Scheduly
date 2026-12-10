@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Scheduly.Availability.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Scheduly.Availability.Application\Scheduly.Availability.Application.csproj" />
+  </ItemGroup>
+</Project>

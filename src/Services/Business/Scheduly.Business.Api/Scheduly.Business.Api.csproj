@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Scheduly.Business.Api</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Scheduly.Business.Application\Scheduly.Business.Application.csproj" />
+    <ProjectReference Include="..\Scheduly.Business.Infrastructure\Scheduly.Business.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Scheduly.BuildingBlocks.Web\Scheduly.BuildingBlocks.Web.csproj" />
+  </ItemGroup>
+</Project>
