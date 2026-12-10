@@ -1,0 +1,53 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Scheduly.Catalog.Application;
+using Scheduly.Catalog.Infrastructure.Employees;
+using Scheduly.Catalog.Infrastructure.Persistence;
+
+namespace Scheduly.Catalog.Infrastructure;
+
+public static class CatalogInfrastructure
+{
+    public static IServiceCollection AddCatalogInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Database");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("ConnectionStrings:Database is required.");
+        }
+
+        services.AddDbContext<SchedulyCatalogDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<IServiceRepository, ServiceRepository>();
+        services.AddHttpClient("identity", (_, client) =>
+        {
+            var baseUrl = configuration["Identity:BaseUrl"];
+            if (string.IsNullOrWhiteSpace(baseUrl))
+            {
+                throw new InvalidOperationException("Identity:BaseUrl is required.");
+            }
+
+            client.BaseAddress = baseUrl.EndsWith('/') ? new Uri(baseUrl) : new Uri(baseUrl + "/");
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+        services.AddHttpClient<IEmployeeDirectory, EmployeeDirectoryClient>((_, client) =>
+        {
+            var baseUrl = configuration["Employee:BaseUrl"];
+            if (string.IsNullOrWhiteSpace(baseUrl))
+            {
+                throw new InvalidOperationException("Employee:BaseUrl is required.");
+            }
+
+            client.BaseAddress = baseUrl.EndsWith('/') ? new Uri(baseUrl) : new Uri(baseUrl + "/");
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+        return services;
+    }
+
+    public static async Task PrepareCatalogAsync(IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchedulyCatalogDbContext>();
+        await db.Database.MigrateAsync();
+    }
+}

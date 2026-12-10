@@ -21,6 +21,12 @@ public sealed class SmtpAccountMail(IConfiguration configuration) : IAccountMail
         return SendAsync(email, "Reset your Scheduly password", body, cancellationToken);
     }
 
+    public Task SendInvitationAsync(string email, string displayName, string token, CancellationToken cancellationToken)
+    {
+        var body = $"Hello {displayName},{Environment.NewLine}Accept your Scheduly invitation with this single-use token:{Environment.NewLine}token: {token}{Environment.NewLine}";
+        return SendAsync(email, "Accept your Scheduly invitation", body, cancellationToken);
+    }
+
     private async Task SendAsync(string email, string subject, string body, CancellationToken cancellationToken)
     {
         var host = configuration["Smtp:Host"];

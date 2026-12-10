@@ -6,4 +6,8 @@
     <ProjectReference Include="..\Scheduly.Employee.Domain\Scheduly.Employee.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Scheduly.BuildingBlocks.Application\Scheduly.BuildingBlocks.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
 </Project>

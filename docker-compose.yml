@@ -100,6 +100,7 @@ services:
       ConnectionStrings__Redis: redis:6379
       Smtp__Host: mailpit
       Smtp__Port: "1025"
+      Employee__BaseUrl: http://employee:8080
       PlatformAdmin__Email: ${PLATFORM_ADMIN_EMAIL:-}
       PlatformAdmin__Password: ${PLATFORM_ADMIN_PASSWORD:-}
     entrypoint: ["dotnet", "Scheduly.Identity.Api.dll"]
@@ -143,11 +144,15 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_employee;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+      Identity__BaseUrl: http://identity:8080
+      Catalog__BaseUrl: http://catalog:8080
     entrypoint: ["dotnet", "Scheduly.Employee.Api.dll"]
     ports:
       - "8084:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      identity:
         condition: service_healthy
     healthcheck: *http-ready
 
@@ -161,11 +166,15 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_catalog;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+      Identity__BaseUrl: http://identity:8080
+      Employee__BaseUrl: http://employee:8080
     entrypoint: ["dotnet", "Scheduly.Catalog.Api.dll"]
     ports:
       - "8085:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      identity:
         condition: service_healthy
     healthcheck: *http-ready
 

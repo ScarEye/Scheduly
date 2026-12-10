@@ -15,6 +15,12 @@ builder.Services.AddAuthorization(options =>
         policy.RequireAuthenticatedUser();
         policy.RequireClaim("scope", "identity.memberships.bind");
     });
+    options.AddPolicy("IdentityInvitationSend", policy =>
+    {
+        policy.AddAuthenticationSchemes(SchedulyAuthentication.InternalScheme);
+        policy.RequireAuthenticatedUser();
+        policy.RequireClaim("scope", "identity.invitations.send");
+    });
 });
 
 var app = builder.Build();

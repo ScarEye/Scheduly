@@ -16,6 +16,8 @@ public sealed class SchedulyIdentityDbContext : IdentityDbContext<ApplicationUse
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<EmployeeInvitation> EmployeeInvitations => Set<EmployeeInvitation>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -50,6 +52,19 @@ public sealed class SchedulyIdentityDbContext : IdentityDbContext<ApplicationUse
             entity.Property(token => token.ExpiresAt).HasColumnType("timestamptz");
             entity.Property(token => token.CreatedAt).HasColumnType("timestamptz");
             entity.Property(token => token.RevokedAt).HasColumnType("timestamptz");
+        });
+
+        builder.Entity<EmployeeInvitation>(entity =>
+        {
+            entity.ToTable("employee_invitations");
+            entity.HasKey(invitation => invitation.Id);
+            entity.Property(invitation => invitation.Id).ValueGeneratedNever();
+            entity.Property(invitation => invitation.Email).HasMaxLength(256).IsRequired();
+            entity.Property(invitation => invitation.TokenHash).HasMaxLength(64).IsRequired();
+            entity.HasIndex(invitation => invitation.TokenHash).IsUnique();
+            entity.Property(invitation => invitation.ExpiresAt).HasColumnType("timestamptz");
+            entity.Property(invitation => invitation.ConsumedAt).HasColumnType("timestamptz");
+            entity.Property(invitation => invitation.CreatedAt).HasColumnType("timestamptz");
         });
 
         SnakeCase.Apply(builder);

@@ -6,7 +6,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Scheduly.Identity.Application.Accounts;
 using Scheduly.Identity.Application.Internal;
+using Scheduly.Identity.Application.Invitations;
 using Scheduly.Identity.Infrastructure.Accounts;
+using Scheduly.Identity.Infrastructure.Employees;
 using Scheduly.Identity.Infrastructure.Internal;
 using Scheduly.Identity.Infrastructure.Mail;
 using Scheduly.Identity.Infrastructure.Persistence;
@@ -58,7 +60,18 @@ public static class IdentityInfrastructure
 
         services.AddScoped<IUserAccounts, UserAccountStore>();
         services.AddScoped<IMembershipStore, MembershipStore>();
+        services.AddScoped<IInvitationStore, InvitationStore>();
         services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
+        services.AddHttpClient<IEmployeeActivation, EmployeeActivationClient>((provider, client) =>
+        {
+            var baseUrl = provider.GetRequiredService<IConfiguration>()["Employee:BaseUrl"];
+            if (!string.IsNullOrWhiteSpace(baseUrl))
+            {
+                client.BaseAddress = baseUrl.EndsWith('/') ? new Uri(baseUrl) : new Uri(baseUrl + "/");
+            }
+
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
         services.AddSingleton<IAccessTokens, JwtAccessTokens>();
         services.AddSingleton<IInternalClients, ConfigurationInternalClients>();
         services.AddSingleton<IAccountMail, SmtpAccountMail>();

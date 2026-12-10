@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Scheduly.Identity.Application.Accounts;
 using Scheduly.Identity.Application.Internal;
+using Scheduly.Identity.Application.Invitations;
 using Scheduly.Identity.Application.Passwords;
 using Scheduly.Identity.Application.Registration;
 using Scheduly.Identity.Application.Sessions;
@@ -25,6 +26,8 @@ public static class DependencyInjection
         services.AddScoped<ResetPassword>();
         services.AddScoped<IssueInternalToken>();
         services.AddScoped<BindMembership>();
+        services.AddScoped<InviteEmployee>();
+        services.AddScoped<AcceptInvitation>();
         return services;
     }
 }
