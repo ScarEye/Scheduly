@@ -85,6 +85,13 @@ services:
     entrypoint: ["dotnet", "Scheduly.BookingBff.dll"]
     ports:
       - "8081:8080"
+    depends_on:
+      identity:
+        condition: service_healthy
+      business:
+        condition: service_healthy
+      availability:
+        condition: service_healthy
     healthcheck: *http-ready
 
   identity:
@@ -193,6 +200,16 @@ services:
       - "8086:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+      business:
+        condition: service_healthy
+      employee:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      appointment:
         condition: service_healthy
     healthcheck: *http-ready
 

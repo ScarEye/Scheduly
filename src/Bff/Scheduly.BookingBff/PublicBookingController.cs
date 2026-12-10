@@ -4,7 +4,7 @@ namespace Scheduly.BookingBff;
 
 [ApiController]
 [Route("api/public")]
-public sealed class PublicBookingController : ControllerBase
+public sealed class PublicBookingController(PublicAvailability availability) : ControllerBase
 {
     [HttpGet("businesses/{slug}")]
     public IActionResult GetBusiness(string slug) => NotReady();
@@ -16,7 +16,27 @@ public sealed class PublicBookingController : ControllerBase
     public IActionResult GetEmployees(string slug) => NotReady();
 
     [HttpGet("businesses/{slug}/availability")]
-    public IActionResult GetAvailability(string slug) => NotReady();
+    public async Task<IActionResult> GetAvailability(
+        string slug,
+        [FromQuery] Guid serviceId,
+        [FromQuery] DateOnly date,
+        [FromQuery] Guid? employeeId,
+        [FromQuery] int? durationMinutes,
+        CancellationToken cancellationToken)
+    {
+        var result = await availability.GetAsync(slug, serviceId, date, employeeId, durationMinutes, cancellationToken);
+        if (!result.Ok)
+        {
+            return Problem(detail: result.Error, statusCode: result.StatusCode, title: result.StatusCode == StatusCodes.Status404NotFound ? "not_found" : "dependency");
+        }
+
+        return new ContentResult
+        {
+            StatusCode = result.StatusCode,
+            Content = result.Body,
+            ContentType = result.ContentType,
+        };
+    }
 
     [HttpPost("businesses/{slug}/appointments")]
     public IActionResult CreateAppointment(string slug) => NotReady();
