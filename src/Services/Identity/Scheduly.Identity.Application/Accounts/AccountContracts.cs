@@ -32,6 +32,10 @@ public interface IUserAccounts
     Task<string?> CreatePasswordResetTokenAsync(Guid userId, CancellationToken cancellationToken);
 
     Task<bool> ResetPasswordAsync(Guid userId, string token, string newPassword, CancellationToken cancellationToken);
+
+    Task<bool> SetPasswordAsync(Guid userId, string newPassword, CancellationToken cancellationToken);
+
+    Task<bool> ConfirmEmailDirectAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 public interface IMembershipStore
@@ -39,6 +43,8 @@ public interface IMembershipStore
     Task<Membership?> FindAsync(Guid membershipId, CancellationToken cancellationToken);
 
     Task<Membership?> FindOwnerAsync(Guid userId, Guid businessId, CancellationToken cancellationToken);
+
+    Task<Membership?> FindTenantAsync(Guid userId, Guid businessId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Membership>> ListActiveForUserAsync(Guid userId, CancellationToken cancellationToken);
 
@@ -76,6 +82,8 @@ public interface IAccountMail
     Task SendVerificationAsync(string email, string token, CancellationToken cancellationToken);
 
     Task SendPasswordResetAsync(string email, string token, CancellationToken cancellationToken);
+
+    Task SendInvitationAsync(string email, string displayName, string token, CancellationToken cancellationToken);
 }
 
 public interface IAuthRateLimiter

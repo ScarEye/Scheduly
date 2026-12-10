@@ -104,6 +104,42 @@ public sealed class UserAccountStore(UserManager<ApplicationUser> users) : IUser
         return result.Succeeded;
     }
 
+    public async Task<bool> SetPasswordAsync(Guid userId, string newPassword, CancellationToken cancellationToken)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return false;
+        }
+
+        var token = await users.GeneratePasswordResetTokenAsync(user);
+        var result = await users.ResetPasswordAsync(user, token, newPassword);
+        return result.Succeeded;
+    }
+
+    public async Task<bool> ConfirmEmailDirectAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return false;
+        }
+
+        if (user.EmailConfirmed)
+        {
+            return true;
+        }
+
+        var token = await users.GenerateEmailConfirmationTokenAsync(user);
+        var result = await users.ConfirmEmailAsync(user, token);
+        if (result.Succeeded)
+        {
+            await users.UpdateSecurityStampAsync(user);
+        }
+
+        return result.Succeeded;
+    }
+
     private static UserAccount Map(ApplicationUser user) => new(user.Id, user.Email ?? string.Empty, user.EmailConfirmed);
 }
 
@@ -120,6 +156,13 @@ public sealed class MembershipStore(SchedulyIdentityDbContext db) : IMembershipS
             membership => membership.UserId == userId
                 && membership.BusinessId == businessId
                 && membership.Role == MembershipRole.BusinessOwner,
+            cancellationToken);
+    }
+
+    public Task<Membership?> FindTenantAsync(Guid userId, Guid businessId, CancellationToken cancellationToken)
+    {
+        return db.Memberships.FirstOrDefaultAsync(
+            membership => membership.UserId == userId && membership.BusinessId == businessId,
             cancellationToken);
     }
 
@@ -157,6 +200,24 @@ public sealed class RefreshTokenStore(SchedulyIdentityDbContext db) : IRefreshTo
         {
             token.Revoke(now);
         }
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+public sealed class InvitationStore(SchedulyIdentityDbContext db) : Scheduly.Identity.Application.Invitations.IInvitationStore
+{
+    public async Task AddAsync(EmployeeInvitation invitation, CancellationToken cancellationToken)
+    {
+        db.EmployeeInvitations.Add(invitation);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task<EmployeeInvitation?> FindOpenByHashAsync(string email, string tokenHash, CancellationToken cancellationToken)
+    {
+        return db.EmployeeInvitations.FirstOrDefaultAsync(
+            invitation => invitation.Email == email && invitation.TokenHash == tokenHash && invitation.ConsumedAt == null,
+            cancellationToken);
     }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);

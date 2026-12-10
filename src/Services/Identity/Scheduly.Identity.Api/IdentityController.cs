@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scheduly.BuildingBlocks.Web;
 using Scheduly.Identity.Application.Accounts;
 using Scheduly.Identity.Application.Internal;
+using Scheduly.Identity.Application.Invitations;
 using Scheduly.Identity.Application.Passwords;
 using Scheduly.Identity.Application.Registration;
 using Scheduly.Identity.Application.Sessions;
@@ -20,7 +21,8 @@ public sealed class IdentityController(
     Logout logout,
     SwitchMembership switchMembership,
     ForgotPassword forgotPassword,
-    ResetPassword resetPassword) : ControllerBase
+    ResetPassword resetPassword,
+    AcceptInvitation acceptInvitation) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterOwnerCommand command, CancellationToken cancellationToken)
@@ -86,6 +88,13 @@ public sealed class IdentityController(
         return ApiResults.From(this, result, NoContent());
     }
 
+    [HttpPost("accept-invite")]
+    public async Task<IActionResult> AcceptInvite([FromBody] AcceptInvitationCommand command, CancellationToken cancellationToken)
+    {
+        var result = await acceptInvitation.ExecuteAsync(command, cancellationToken);
+        return ApiResults.From(this, result, NoContent());
+    }
+
     public sealed record TokenRequest(string RefreshToken);
 
     public sealed record SwitchRequest(string RefreshToken, Guid? MembershipId);
@@ -100,7 +109,10 @@ public sealed class IdentityController(
 
 [ApiController]
 [Route("internal")]
-public sealed class InternalIdentityController(IssueInternalToken issueInternalToken, BindMembership bindMembership) : ControllerBase
+public sealed class InternalIdentityController(
+    IssueInternalToken issueInternalToken,
+    BindMembership bindMembership,
+    InviteEmployee inviteEmployee) : ControllerBase
 {
     [HttpPost("tokens")]
     public IActionResult CreateToken([FromBody] IssueInternalTokenCommand command)
@@ -115,6 +127,14 @@ public sealed class InternalIdentityController(IssueInternalToken issueInternalT
     {
         var result = await bindMembership.ExecuteAsync(command, cancellationToken);
         return ApiResults.From(this, result, NoContent());
+    }
+
+    [Authorize(AuthenticationSchemes = SchedulyAuthentication.InternalScheme, Policy = "IdentityInvitationSend")]
+    [HttpPost("invitations")]
+    public async Task<IActionResult> Invite([FromBody] InviteEmployeeCommand command, CancellationToken cancellationToken)
+    {
+        var result = await inviteEmployee.ExecuteAsync(command, cancellationToken);
+        return ApiResults.From(this, result, userId => Ok(new { userId }));
     }
 
     [Authorize(AuthenticationSchemes = SchedulyAuthentication.InternalScheme)]
