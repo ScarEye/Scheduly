@@ -53,8 +53,39 @@ public sealed class PublicAvailability(HttpClient availability, IHttpClientFacto
                 return new ProxyResult(true, StatusCodes.Status200OK, empty, "application/json", null);
             }
 
+            return await QueryAsync(business.BusinessId, serviceId, date, employeeId, durationMinutes, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidOperationException or JsonException)
+        {
+            return Unavailable();
+        }
+    }
+
+    public Task<ProxyResult> GetByBusinessAsync(
+        Guid businessId,
+        Guid serviceId,
+        DateOnly date,
+        Guid? employeeId,
+        int? durationMinutes,
+        CancellationToken cancellationToken) =>
+        QueryAsync(businessId, serviceId, date, employeeId, durationMinutes, cancellationToken);
+
+    private async Task<ProxyResult> QueryAsync(
+        Guid businessId,
+        Guid serviceId,
+        DateOnly date,
+        Guid? employeeId,
+        int? durationMinutes,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
             var availabilityToken = await TokenAsync("availability.slots.read", cancellationToken);
-            var path = $"internal/businesses/{business.BusinessId}/availability?serviceId={serviceId:D}&date={date:yyyy-MM-dd}";
+            var path = $"internal/businesses/{businessId:D}/availability?serviceId={serviceId:D}&date={date:yyyy-MM-dd}";
             if (employeeId is Guid employee)
             {
                 path += $"&employeeId={employee:D}";

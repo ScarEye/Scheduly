@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Scheduly.BookingBff;
@@ -49,6 +50,33 @@ public sealed class PublicBookingController(PublicAvailability availability, Pub
     [HttpGet("appointments/{token}")]
     public Task<IActionResult> GetAppointment(string token, CancellationToken cancellationToken) =>
         WriteAsync(booking.GetAppointmentAsync(token, cancellationToken));
+
+    [HttpGet("appointments/{token}/availability")]
+    public async Task<IActionResult> AppointmentAvailability(string token, [FromQuery] DateOnly date, CancellationToken cancellationToken)
+    {
+        var appointment = await booking.GetAppointmentAsync(token, cancellationToken);
+        if (!appointment.Ok || appointment.StatusCode != StatusCodes.Status200OK)
+        {
+            return Write(appointment);
+        }
+
+        using var document = JsonDocument.Parse(appointment.Body);
+        var root = document.RootElement;
+        if (!root.TryGetProperty("businessId", out var businessIdValue)
+            || !root.TryGetProperty("serviceId", out var serviceIdValue)
+            || !root.TryGetProperty("employeeId", out var employeeIdValue)
+            || !businessIdValue.TryGetGuid(out var businessId)
+            || !serviceIdValue.TryGetGuid(out var serviceId)
+            || !employeeIdValue.TryGetGuid(out var employeeId))
+        {
+            return Problem(detail: "Availability could not be loaded.", statusCode: StatusCodes.Status503ServiceUnavailable, title: "dependency");
+        }
+
+        int? duration = root.TryGetProperty("durationMinutes", out var durationValue) && durationValue.TryGetInt32(out var minutes)
+            ? minutes
+            : null;
+        return Write(await availability.GetByBusinessAsync(businessId, serviceId, date, employeeId, duration, cancellationToken));
+    }
 
     [HttpPost("appointments/{token}/cancel")]
     public Task<IActionResult> Cancel(string token, CancellationToken cancellationToken) =>
