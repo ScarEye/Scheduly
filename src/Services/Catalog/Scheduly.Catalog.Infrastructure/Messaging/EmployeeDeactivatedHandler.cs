@@ -6,8 +6,8 @@ using Scheduly.Contracts.V1;
 namespace Scheduly.Catalog.Infrastructure.Messaging;
 
 /// <summary>
-/// Drops assignments when an employee is deactivated. The owner call still removes them over HTTP first.
-/// An assignment saved in the same moment can survive that call; this event removes it. Appointment rechecks that the employee is active before a booking commits.
+/// Drops assignments when an employee is deactivated. The owner call saves the deactivation first, then removes assignments over HTTP.
+/// This event covers an assignment that lands in the same moment, and a catalog call that fails after the outbox row is stored. Appointment rechecks that the employee is active before a booking commits.
 /// </summary>
 public sealed class EmployeeDeactivatedHandler(SchedulyCatalogDbContext db, TimeProvider time) : IIntegrationHandler
 {

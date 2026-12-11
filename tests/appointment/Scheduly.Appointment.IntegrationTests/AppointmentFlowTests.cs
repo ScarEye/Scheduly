@@ -185,6 +185,11 @@ public sealed class AppointmentFlowTests(AppointmentInfra infra) : IClassFixture
             Json);
         Assert.NotNull(busy);
         Assert.Single(busy);
+        var snapshot = await blocks.GetFromJsonAsync<List<SnapshotBody>>(
+            $"/internal/businesses/{infra.Factory.World.BusinessId}/employees/{infra.Factory.World.EmployeeId}/blocked-ranges/snapshot",
+            Json);
+        Assert.NotNull(snapshot);
+        Assert.Equal(booking.Id, Assert.Single(snapshot).AppointmentId);
 
         infra.Factory.World.CancelCutoffHours = 0;
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"/api/appointments/{booking.Id}/cancel", null)).StatusCode);
@@ -193,6 +198,11 @@ public sealed class AppointmentFlowTests(AppointmentInfra infra) : IClassFixture
             Json);
         Assert.NotNull(free);
         Assert.Empty(free);
+        var cleared = await blocks.GetFromJsonAsync<List<SnapshotBody>>(
+            $"/internal/businesses/{infra.Factory.World.BusinessId}/employees/{infra.Factory.World.EmployeeId}/blocked-ranges/snapshot",
+            Json);
+        Assert.NotNull(cleared);
+        Assert.Empty(cleared);
     }
 
     [Fact]
@@ -377,4 +387,6 @@ public sealed class AppointmentFlowTests(AppointmentInfra infra) : IClassFixture
         var db = scope.ServiceProvider.GetRequiredService<SchedulyAppointmentDbContext>();
         await db.Database.ExecuteSqlRawAsync("TRUNCATE appointment_history, idempotency_key, appointment, outbox_message CASCADE");
     }
+
+    private sealed record SnapshotBody(Guid AppointmentId, DateTimeOffset Start, DateTimeOffset End);
 }

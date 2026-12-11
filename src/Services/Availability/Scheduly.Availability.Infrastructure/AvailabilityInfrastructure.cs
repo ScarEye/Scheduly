@@ -34,7 +34,8 @@ public static class AvailabilityInfrastructure
         services.AddScoped<IServiceCatalog, ProjectingServiceCatalog>();
         services.AddScoped<IEmployeeCalendars, ProjectingEmployeeCalendars>();
         services.AddScoped<IBlockedRanges, ProjectingBlockedRanges>();
-        services.AddIntegrationConsumer<AvailabilityProjection>(configuration, "availability.integration", EventNames.Availability);
+        services.AddHttpClient<IBlockHistory, AppointmentBlockHistory>((_, client) => Configure(client, configuration["Appointment:BaseUrl"], "Appointment:BaseUrl"));
+        services.AddIntegrationConsumer<AvailabilityProjection>(configuration, IntegrationQueues.Availability, EventNames.Availability);
         return services;
     }
 

@@ -6,7 +6,7 @@ namespace Scheduly.Notification.Infrastructure.Messaging;
 
 public static class NotificationQueues
 {
-    public const string Appointments = "notification.appointments";
+    public const string Appointments = IntegrationQueues.Notifications;
 }
 
 public sealed class DeadLetterReplay(IConfiguration configuration)

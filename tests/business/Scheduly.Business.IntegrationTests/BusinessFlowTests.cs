@@ -2,6 +2,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Scheduly.BuildingBlocks.Messaging;
+using Scheduly.Business.Infrastructure.Persistence;
 
 namespace Scheduly.Business.IntegrationTests;
 
@@ -29,6 +33,7 @@ public sealed class BusinessFlowTests(BusinessInfra infra)
         Assert.Equal(24, business.Policy.CancelCutoffHours);
         Assert.Equal(24, business.Policy.RescheduleCutoffHours);
         Assert.Contains(infra.Factory.Directory.Binds, bind => bind.UserId == ownerA && bind.BusinessId == business.Id);
+        await AssertEventsStoredAsync(business.Id);
 
         Authorize(client, TestJwt.User(ownerB));
         var duplicate = await client.PostAsJsonAsync("/api/businesses", Body("Other Salon", slug));
@@ -123,6 +128,34 @@ public sealed class BusinessFlowTests(BusinessInfra infra)
         var visible = await client.GetFromJsonAsync<PublicBody>($"/internal/businesses/by-slug/{slug}", Json);
         Assert.NotNull(visible);
         Assert.True(visible.AcceptsBookings);
+    }
+
+    [Fact]
+    public async Task Failed_owner_bind_rolls_the_business_and_its_events_back()
+    {
+        infra.Factory.Directory.FailNext = true;
+        using var client = infra.Factory.CreateClient();
+        var slug = $"rollback-{Guid.NewGuid():N}"[..18];
+        Authorize(client, TestJwt.User(Guid.NewGuid()));
+        using var scope = infra.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchedulyBusinessDbContext>();
+        var before = await db.Set<OutboxMessage>().CountAsync();
+
+        var created = await client.PostAsJsonAsync("/api/businesses", Body("Rollback Salon", slug));
+
+        Assert.Equal(HttpStatusCode.BadGateway, created.StatusCode);
+        Assert.False(await db.Businesses.IgnoreQueryFilters().AnyAsync(profile => profile.Slug == slug));
+        Assert.Equal(before, await db.Set<OutboxMessage>().CountAsync());
+    }
+
+    private async Task AssertEventsStoredAsync(Guid businessId)
+    {
+        using var scope = infra.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchedulyBusinessDbContext>();
+        var id = businessId.ToString("D");
+        var rows = await db.Set<OutboxMessage>().Select(row => new { row.Type, row.Payload }).ToListAsync();
+        Assert.Contains(rows, row => row.Type == "OpeningHoursChanged" && row.Payload.Contains(id, StringComparison.Ordinal));
+        Assert.Contains(rows, row => row.Type == "BookingPolicyChanged" && row.Payload.Contains(id, StringComparison.Ordinal));
     }
 
     private static void Authorize(HttpClient client, string token)

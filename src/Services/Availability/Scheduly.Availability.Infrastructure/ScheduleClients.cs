@@ -240,6 +240,38 @@ public sealed class BlockedRangeClient(HttpClient http, IInternalTokens tokens) 
     private sealed record BlockPayload(DateTimeOffset Start, DateTimeOffset End);
 }
 
+public readonly record struct BlockSeed(Guid AppointmentId, DateTimeOffset Start, DateTimeOffset End);
+
+public interface IBlockHistory
+{
+    Task<Result<IReadOnlyList<BlockSeed>>> ListAsync(Guid businessId, Guid employeeId, CancellationToken cancellationToken);
+}
+
+public sealed class AppointmentBlockHistory(HttpClient http, IInternalTokens tokens) : IBlockHistory
+{
+    public async Task<Result<IReadOnlyList<BlockSeed>>> ListAsync(Guid businessId, Guid employeeId, CancellationToken cancellationToken)
+    {
+        var result = await Downstream.GetAsync<List<SnapshotPayload>>(
+            http,
+            tokens,
+            InternalScopes.Appointment,
+            $"internal/businesses/{businessId}/employees/{employeeId}/blocked-ranges/snapshot",
+            "Blocked ranges could not be loaded.",
+            "Blocked ranges could not be loaded.",
+            missingIsNotFound: false,
+            cancellationToken);
+        if (!result.IsSuccess || result.Value is null)
+        {
+            return Result<IReadOnlyList<BlockSeed>>.Fail(result.Failure!.Code, result.Failure.Detail);
+        }
+
+        return Result<IReadOnlyList<BlockSeed>>.Success(
+            result.Value.Select(item => new BlockSeed(item.AppointmentId, item.Start, item.End)).ToArray());
+    }
+
+    private sealed record SnapshotPayload(Guid AppointmentId, DateTimeOffset Start, DateTimeOffset End);
+}
+
 internal static class Downstream
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

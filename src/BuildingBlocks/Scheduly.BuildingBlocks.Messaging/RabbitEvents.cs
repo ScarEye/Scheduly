@@ -18,19 +18,8 @@ public static class RabbitEvents
         ReadOnlyMemory<byte> body,
         CancellationToken cancellationToken)
     {
-        var factory = new ConnectionFactory { Uri = new Uri(uri) };
-        await using var connection = await factory.CreateConnectionAsync(cancellationToken);
-        await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
-        await channel.ExchangeDeclareAsync(Exchange, ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: cancellationToken);
-        var properties = new BasicProperties
-        {
-            MessageId = eventId.ToString("D"),
-            ContentType = "application/json",
-            DeliveryMode = DeliveryModes.Persistent,
-            Type = routingKey,
-            CorrelationId = string.IsNullOrWhiteSpace(correlationId) ? null : correlationId,
-        };
-        await channel.BasicPublishAsync(Exchange, routingKey, mandatory: false, properties, body, cancellationToken);
+        await using var publisher = new RabbitPublisher(uri);
+        await publisher.PublishAsync(routingKey, correlationId, eventId, body, cancellationToken);
     }
 
     public static async Task EnsureBoundAsync(string uri, string queue, IReadOnlyList<string> routingKeys, CancellationToken cancellationToken)
@@ -219,7 +208,9 @@ public sealed class IntegrationConsumer<THandler>(
             var envelope = EventJson.Read(delivery.Body);
             using var scope = scopes.CreateScope();
             var handler = scope.ServiceProvider.GetRequiredService<THandler>();
+            var previousCorrelation = Correlation.Current;
             IntegrationAttempt.Set(DeliveryRetry.ReadAttempt(delivery.BasicProperties.Headers));
+            Correlation.Set(string.IsNullOrWhiteSpace(envelope.CorrelationId) ? null : envelope.CorrelationId);
             try
             {
                 await handler.HandleAsync(envelope, cancellationToken);
@@ -227,6 +218,7 @@ public sealed class IntegrationConsumer<THandler>(
             finally
             {
                 IntegrationAttempt.Set(0);
+                Correlation.Set(previousCorrelation);
             }
 
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, cancellationToken);

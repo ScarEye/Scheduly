@@ -37,3 +37,4 @@ Thumbs.db
 *.md
 !/README.md
 !/docs/deployment/azure.md
+/docs/portfolio

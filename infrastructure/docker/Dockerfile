@@ -1,11 +1,23 @@
+# syntax=docker/dockerfile:1
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props global.json ./
 COPY src ./src
 ARG PROJECT
-RUN set -eu; \
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1 \
+    NUGET_XMLDOC_MODE=skip \
+    NUGET_CERT_REVOCATION_MODE=offline
+RUN --mount=type=cache,id=scheduly-nuget,target=/root/.nuget/packages \
+    set -eu; \
     name=$(basename "$PROJECT" .csproj); \
-    dotnet publish "$PROJECT" -c Release -o /app; \
+    published=0; \
+    for i in 1 2 3; do \
+      if dotnet publish "$PROJECT" -c Release -o /app; then published=1; break; fi; \
+      echo "publish failed ($i/3), retrying"; \
+      sleep 8; \
+    done; \
+    [ "$published" = 1 ]; \
     printf '#!/bin/sh\nexec dotnet %s.dll "$@"\n' "$name" > /app/entrypoint.sh; \
     chmod +x /app/entrypoint.sh
 

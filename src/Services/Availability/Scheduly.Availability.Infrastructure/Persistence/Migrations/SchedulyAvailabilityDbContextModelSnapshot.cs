@@ -32,6 +32,12 @@ namespace Scheduly.Availability.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
+                    b.Property<bool>("Copied")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("copied");
+
                     b.HasKey("BusinessId", "EmployeeId");
 
                     b.ToTable("block_stream", (string)null);

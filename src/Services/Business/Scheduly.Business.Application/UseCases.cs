@@ -109,24 +109,32 @@ public sealed class CreateBusiness(
             return Result<BusinessResponse>.Fail(FailureCodes.Validation, exception.Message);
         }
 
-        changes.Opened(profile, time.GetUtcNow());
-        await businesses.AddAsync(profile, cancellationToken);
-        await businesses.SaveChangesAsync(cancellationToken);
-
         try
         {
-            await identity.BindOwnerAsync(userId, profile.Id, cancellationToken);
+            await businesses.InTransactionAsync(async transactionCancellation =>
+            {
+                changes.Opened(profile, time.GetUtcNow());
+                await businesses.AddAsync(profile, transactionCancellation);
+                await businesses.SaveChangesAsync(transactionCancellation);
+                try
+                {
+                    await identity.BindOwnerAsync(userId, profile.Id, transactionCancellation);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    throw new OwnerBindingException(exception);
+                }
+            }, cancellationToken);
         }
-        catch (Exception)
+        catch (OwnerBindingException)
         {
-            changes.DiscardUnpublished();
-            businesses.Remove(profile);
-            await businesses.SaveChangesAsync(cancellationToken);
             return Result<BusinessResponse>.Fail(FailureCodes.Dependency, "The business could not be linked to the owner account.");
         }
 
         return Result<BusinessResponse>.Success(BusinessMapping.ToResponse(profile));
     }
+
+    private sealed class OwnerBindingException(Exception inner) : Exception("The owner account could not be linked.", inner);
 }
 
 public sealed class UpdateBusiness(

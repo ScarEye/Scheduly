@@ -1,13 +1,30 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Scheduly.BuildingBlocks.Application;
 using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Contracts.V1;
+using Scheduly.Availability.Infrastructure;
 
 namespace Scheduly.Availability.Infrastructure.Persistence;
 
-public sealed class AvailabilityProjection(SchedulyAvailabilityDbContext db, TimeProvider time) : IIntegrationHandler
+public sealed class AvailabilityProjection : IIntegrationHandler
 {
     private static readonly JsonSerializerOptions Json = EventJson.Options;
+    private readonly SchedulyAvailabilityDbContext db;
+    private readonly TimeProvider time;
+    private readonly IBlockHistory? history;
+
+    public AvailabilityProjection(SchedulyAvailabilityDbContext db, TimeProvider time)
+        : this(db, time, null)
+    {
+    }
+
+    public AvailabilityProjection(SchedulyAvailabilityDbContext db, TimeProvider time, IBlockHistory? history)
+    {
+        this.db = db;
+        this.time = time;
+        this.history = history;
+    }
 
     public async Task HandleAsync(IntegrationEventEnvelope envelope, CancellationToken cancellationToken)
     {
@@ -258,15 +275,16 @@ public sealed class AvailabilityProjection(SchedulyAvailabilityDbContext db, Tim
     private async Task ApplyBlockAsync(AppointmentBooked payload, bool remove, CancellationToken cancellationToken)
     {
         var existing = await db.Blocks.SingleOrDefaultAsync(item => item.AppointmentId == payload.AppointmentId, cancellationToken);
+        await EnsureStreamAsync(payload.BusinessId, payload.EmployeeId, cancellationToken);
+        if (existing is not null && (existing.BusinessId != payload.BusinessId || existing.EmployeeId != payload.EmployeeId))
+        {
+            await EnsureStreamAsync(existing.BusinessId, existing.EmployeeId, cancellationToken);
+        }
+
+        existing = await db.Blocks.SingleOrDefaultAsync(item => item.AppointmentId == payload.AppointmentId, cancellationToken);
         if (existing is not null && existing.OccurredAt > payload.OccurredAt)
         {
             return;
-        }
-
-        await EnsureStreamAsync(payload.BusinessId, payload.EmployeeId, cancellationToken);
-        if (existing is not null)
-        {
-            await EnsureStreamAsync(existing.BusinessId, existing.EmployeeId, cancellationToken);
         }
 
         if (remove)
@@ -294,10 +312,52 @@ public sealed class AvailabilityProjection(SchedulyAvailabilityDbContext db, Tim
 
     private async Task EnsureStreamAsync(Guid businessId, Guid employeeId, CancellationToken cancellationToken)
     {
-        var exists = await db.BlockStreams.AnyAsync(item => item.BusinessId == businessId && item.EmployeeId == employeeId, cancellationToken);
-        if (!exists)
+        var stream = await db.BlockStreams.SingleOrDefaultAsync(item => item.BusinessId == businessId && item.EmployeeId == employeeId, cancellationToken);
+        if (stream is { Copied: true } || history is null)
         {
-            db.BlockStreams.Add(new BlockStream { BusinessId = businessId, EmployeeId = employeeId });
+            return;
         }
+
+        Result<IReadOnlyList<BlockSeed>> listed;
+        try
+        {
+            listed = await history.ListAsync(businessId, employeeId, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return;
+        }
+
+        if (!listed.IsSuccess || listed.Value is null)
+        {
+            return;
+        }
+
+        foreach (var seed in listed.Value)
+        {
+            var row = await db.Blocks.SingleOrDefaultAsync(item => item.AppointmentId == seed.AppointmentId, cancellationToken);
+            if (row is not null)
+            {
+                continue;
+            }
+
+            db.Blocks.Add(new ProjectedBlock
+            {
+                AppointmentId = seed.AppointmentId,
+                BusinessId = businessId,
+                EmployeeId = employeeId,
+                BlockedStart = seed.Start,
+                BlockedEnd = seed.End,
+                OccurredAt = DateTimeOffset.UnixEpoch,
+            });
+        }
+
+        if (stream is null)
+        {
+            db.BlockStreams.Add(new BlockStream { BusinessId = businessId, EmployeeId = employeeId, Copied = true });
+            return;
+        }
+
+        stream.Copied = true;
     }
 }

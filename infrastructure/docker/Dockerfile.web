@@ -1,8 +1,17 @@
+# syntax=docker/dockerfile:1
 FROM node:22-alpine AS build
 WORKDIR /src
 ARG APP=booking
 COPY apps/${APP}/package.json apps/${APP}/package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm \
+    set -eu; \
+    installed=0; \
+    for i in 1 2 3; do \
+      if npm ci; then installed=1; break; fi; \
+      echo "npm ci failed ($i/3), retrying"; \
+      sleep 8; \
+    done; \
+    [ "$installed" = 1 ]
 COPY apps/${APP}/ ./
 RUN npm run build
 

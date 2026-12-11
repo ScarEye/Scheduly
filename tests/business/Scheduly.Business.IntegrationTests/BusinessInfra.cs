@@ -15,8 +15,16 @@ public sealed class RecordingDirectory : IIdentityDirectory
 {
     public List<(Guid UserId, Guid BusinessId)> Binds { get; } = [];
 
+    public bool FailNext { get; set; }
+
     public Task BindOwnerAsync(Guid userId, Guid businessId, CancellationToken cancellationToken)
     {
+        if (FailNext)
+        {
+            FailNext = false;
+            throw new InvalidOperationException("Identity did not accept the owner.");
+        }
+
         Binds.Add((userId, businessId));
         return Task.CompletedTask;
     }
