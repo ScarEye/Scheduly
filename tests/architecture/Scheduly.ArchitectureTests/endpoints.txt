@@ -77,3 +77,4 @@ PUT /api/employees/{id:guid} tenant StaffFlowTests.Other_business_cannot_read_or
 PUT /api/employees/{id:guid}/schedule tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
 PUT /api/services/{id:guid} tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
 GET /internal/businesses/{businessId:guid}/employees/{employeeId:guid}/blocked-ranges internal
+GET /internal/businesses/{businessId:guid}/employees/{employeeId:guid}/blocked-ranges/snapshot internal

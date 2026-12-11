@@ -106,6 +106,8 @@ public sealed class BlockStream
     public Guid BusinessId { get; set; }
 
     public Guid EmployeeId { get; set; }
+
+    public bool Copied { get; set; }
 }
 
 public sealed class SchedulyAvailabilityDbContext : DbContext
@@ -195,6 +197,7 @@ public sealed class SchedulyAvailabilityDbContext : DbContext
         {
             entity.ToTable("block_stream");
             entity.HasKey(row => new { row.BusinessId, row.EmployeeId });
+            entity.Property(row => row.Copied).HasDefaultValue(false);
             entity.HasQueryFilter(row => CurrentBusinessId == Guid.Empty || row.BusinessId == CurrentBusinessId);
         });
 

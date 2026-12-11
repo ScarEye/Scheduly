@@ -9,6 +9,10 @@ namespace Scheduly.BuildingBlocks.Messaging;
 public sealed class OutboxDispatcher(IConfiguration configuration, ILogger<OutboxDispatcher> logger) : BackgroundService
 {
     private static readonly TimeSpan Lease = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan PublishedRetention = TimeSpan.FromDays(7);
+
+    private RabbitPublisher? _publisher;
+    private DateTimeOffset _nextPurgeUtc;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -47,6 +51,12 @@ public sealed class OutboxDispatcher(IConfiguration configuration, ILogger<Outbo
         await using var connection = new NpgsqlConnection(database);
         await connection.OpenAsync(cancellationToken);
         OutboxMetrics.RecordUnpublishedAge(await UnpublishedAgeSecondsAsync(connection, cancellationToken));
+        if (_nextPurgeUtc <= DateTimeOffset.UtcNow)
+        {
+            await PurgePublishedAsync(connection, cancellationToken);
+            _nextPurgeUtc = DateTimeOffset.UtcNow.AddMinutes(10);
+        }
+
         var batch = await LeaseBatchAsync(connection, cancellationToken);
         if (batch.Count == 0)
         {
@@ -67,7 +77,8 @@ public sealed class OutboxDispatcher(IConfiguration configuration, ILogger<Outbo
                     message.OccurredAt,
                     message.CorrelationId,
                     message.Payload);
-                await RabbitEvents.PublishAsync(rabbit, message.Type, message.CorrelationId, message.Id, body, cancellationToken);
+                _publisher ??= new RabbitPublisher(rabbit);
+                await _publisher.PublishAsync(message.Type, message.CorrelationId, message.Id, body, cancellationToken);
                 published.Add(message.Id);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -87,6 +98,18 @@ public sealed class OutboxDispatcher(IConfiguration configuration, ILogger<Outbo
         {
             await ScheduleRetryAsync(connection, failedId, error ?? "Publish failed.", cancellationToken);
             logger.LogWarning("Outbox message {EventId} stayed unpublished because the broker did not accept it.", failedId);
+        }
+
+        var held = published.ToHashSet();
+        if (failed is Guid blocked)
+        {
+            held.Add(blocked);
+        }
+
+        var releasable = batch.Select(row => row.Id).Where(id => !held.Contains(id)).ToArray();
+        if (releasable.Length > 0)
+        {
+            await ReleaseLeaseAsync(connection, releasable, cancellationToken);
         }
 
         return published.Count;
@@ -173,6 +196,34 @@ public sealed class OutboxDispatcher(IConfiguration configuration, ILogger<Outbo
         await using var command = new NpgsqlCommand(sql, connection);
         command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("error", error);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public override async Task StopAsync(CancellationToken cancellationToken)
+    {
+        await base.StopAsync(cancellationToken);
+        if (_publisher is not null)
+        {
+            await _publisher.DisposeAsync();
+            _publisher = null;
+        }
+    }
+
+    private static async Task ReleaseLeaseAsync(NpgsqlConnection connection, Guid[] ids, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            "UPDATE outbox_message SET lease_until = NULL WHERE published_at IS NULL AND id = ANY(@ids)",
+            connection);
+        command.Parameters.Add(new NpgsqlParameter("ids", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = ids });
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task PurgePublishedAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            "DELETE FROM outbox_message WHERE published_at IS NOT NULL AND published_at < now() - make_interval(days => @days)",
+            connection);
+        command.Parameters.AddWithValue("days", (int)PublishedRetention.TotalDays);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 

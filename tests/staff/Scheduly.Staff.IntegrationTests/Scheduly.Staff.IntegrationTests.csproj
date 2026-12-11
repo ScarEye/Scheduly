@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
@@ -17,8 +18,10 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\BuildingBlocks\Scheduly.BuildingBlocks.Messaging\Scheduly.BuildingBlocks.Messaging.csproj" />
     <ProjectReference Include="..\..\..\src\Services\Catalog\Scheduly.Catalog.Api\Scheduly.Catalog.Api.csproj" Aliases="catalog" />
     <ProjectReference Include="..\..\..\src\Services\Employee\Scheduly.Employee.Api\Scheduly.Employee.Api.csproj" Aliases="employee" />
+    <ProjectReference Include="..\..\..\src\Services\Employee\Scheduly.Employee.Infrastructure\Scheduly.Employee.Infrastructure.csproj" Aliases="employee" />
     <ProjectReference Include="..\..\..\src\Services\Identity\Scheduly.Identity.Api\Scheduly.Identity.Api.csproj" Aliases="identity" />
     <ProjectReference Include="..\..\..\src\Services\Identity\Scheduly.Identity.Application\Scheduly.Identity.Application.csproj" />
   </ItemGroup>

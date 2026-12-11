@@ -246,20 +246,14 @@ public sealed class DeactivateEmployee(IEmployeeRepository employees, IEmployeeC
             return Result.Fail(FailureCodes.NotFound, "Employee was not found.");
         }
 
-        var removed = await catalog.RemoveEmployeeAsync(businessId, employee.Id, cancellationToken);
-        if (!removed.IsSuccess)
-        {
-            return removed;
-        }
-
         employee.Deactivate();
         changes.Deactivated(employee, time.GetUtcNow());
         await employees.SaveChangesAsync(cancellationToken);
-        return Result.Success();
+        return await catalog.RemoveEmployeeAsync(businessId, employee.Id, cancellationToken);
     }
 }
 
-public sealed class ActivateInvitedEmployee(IEmployeeRepository employees, ITenantContext tenant)
+public sealed class ActivateInvitedEmployee(IEmployeeRepository employees, IEmployeeChangeLog changes, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result> ExecuteAsync(Guid identityUserId, CancellationToken cancellationToken)
     {
@@ -279,6 +273,7 @@ public sealed class ActivateInvitedEmployee(IEmployeeRepository employees, ITena
             return Result.Fail(FailureCodes.Conflict, error);
         }
 
+        changes.ScheduleChanged(employee, time.GetUtcNow());
         await employees.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

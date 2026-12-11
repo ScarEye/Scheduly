@@ -255,6 +255,18 @@ public sealed class AppointmentRepository(SchedulyAppointmentDbContext db, IBook
         return rows;
     }
 
+    public async Task<IReadOnlyList<BlockSnapshot>> BlockSnapshotAsync(Guid businessId, Guid employeeId, CancellationToken cancellationToken)
+    {
+        var rows = await db.Appointments.AsNoTracking()
+            .Where(appointment => appointment.BusinessId == businessId
+                && appointment.EmployeeId == employeeId
+                && appointment.Status != "cancelled")
+            .OrderBy(appointment => appointment.BlockedStart)
+            .Select(appointment => new BlockSnapshot(appointment.Id, appointment.BlockedStart, appointment.BlockedEnd))
+            .ToListAsync(cancellationToken);
+        return rows;
+    }
+
     private static Result<AppointmentView> Replay(IdempotencyRecord existing, string payloadFingerprint)
     {
         if (!IdempotencyPayloads.Same(existing.PayloadHash, payloadFingerprint))

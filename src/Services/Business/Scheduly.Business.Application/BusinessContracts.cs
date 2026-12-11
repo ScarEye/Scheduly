@@ -26,6 +26,8 @@ public interface IBusinessRepository
     Task<IReadOnlyList<BusinessProfile>> ListAllAsync(CancellationToken cancellationToken);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    Task InTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken);
 }
 
 public sealed record HoursInput(DayOfWeek Day, TimeOnly Open, TimeOnly Close);
