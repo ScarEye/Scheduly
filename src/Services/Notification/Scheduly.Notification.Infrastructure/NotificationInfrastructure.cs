@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Scheduly.BuildingBlocks.Application;
 using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Contracts.V1;
 using Scheduly.Notification.Application;
@@ -21,6 +22,8 @@ public static class NotificationInfrastructure
             throw new InvalidOperationException("ConnectionStrings:Database is required.");
         }
 
+        services.AddScoped<QueryTenant>();
+        services.AddScoped<IQueryTenant>(provider => provider.GetRequiredService<QueryTenant>());
         services.AddDbContext<SchedulyNotificationDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<INotificationLog, NotificationLog>();
         services.TryAddSingleton(TimeProvider.System);

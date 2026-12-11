@@ -38,3 +38,5 @@ static void Configure(HttpClient client, string? baseUrl, string settingName)
     client.BaseAddress = baseUrl.EndsWith('/') ? new Uri(baseUrl) : new Uri(baseUrl + "/");
     client.Timeout = TimeSpan.FromSeconds(10);
 }
+
+public partial class Program;

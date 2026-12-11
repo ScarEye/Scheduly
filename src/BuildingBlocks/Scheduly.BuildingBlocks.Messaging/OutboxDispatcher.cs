@@ -12,6 +12,7 @@ public sealed class OutboxDispatcher(IConfiguration configuration, ILogger<Outbo
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        OutboxMetrics.Touch();
         var database = configuration.GetConnectionString("Database");
         var rabbit = configuration.GetConnectionString("RabbitMQ");
         if (string.IsNullOrWhiteSpace(database) || string.IsNullOrWhiteSpace(rabbit))
@@ -45,6 +46,7 @@ public sealed class OutboxDispatcher(IConfiguration configuration, ILogger<Outbo
     {
         await using var connection = new NpgsqlConnection(database);
         await connection.OpenAsync(cancellationToken);
+        OutboxMetrics.RecordUnpublishedAge(await UnpublishedAgeSecondsAsync(connection, cancellationToken));
         var batch = await LeaseBatchAsync(connection, cancellationToken);
         if (batch.Count == 0)
         {
@@ -88,6 +90,19 @@ public sealed class OutboxDispatcher(IConfiguration configuration, ILogger<Outbo
         }
 
         return published.Count;
+    }
+
+    private static async Task<double> UnpublishedAgeSecondsAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            """
+            SELECT EXTRACT(EPOCH FROM (now() - MIN(occurred_at)))
+            FROM outbox_message
+            WHERE published_at IS NULL
+            """,
+            connection);
+        var value = await command.ExecuteScalarAsync(cancellationToken);
+        return value is null or DBNull ? 0d : Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static async Task<List<Pending>> LeaseBatchAsync(NpgsqlConnection connection, CancellationToken cancellationToken)

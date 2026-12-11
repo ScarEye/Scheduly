@@ -15,6 +15,7 @@ await NotificationInfrastructure.PrepareNotificationAsync(app.Services);
 app.UseSchedulyDefaults(mapControllers: false);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseQueryTenant();
 app.MapControllers();
 if (!app.Environment.IsProduction())
 {

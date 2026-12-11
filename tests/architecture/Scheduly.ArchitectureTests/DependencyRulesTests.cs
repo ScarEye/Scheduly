@@ -102,6 +102,41 @@ public sealed class DependencyRulesTests
         Assert.DoesNotContain("/internal/", json, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Tenant_databases_register_a_global_filter()
+    {
+        string[] files =
+        [
+            "src/Services/Business/Scheduly.Business.Infrastructure/Persistence/SchedulyBusinessDbContext.cs",
+            "src/Services/Employee/Scheduly.Employee.Infrastructure/Persistence/SchedulyEmployeeDbContext.cs",
+            "src/Services/Catalog/Scheduly.Catalog.Infrastructure/Persistence/SchedulyCatalogDbContext.cs",
+            "src/Services/Appointment/Scheduly.Appointment.Infrastructure/Persistence/SchedulyAppointmentDbContext.cs",
+            "src/Services/Availability/Scheduly.Availability.Infrastructure/Persistence/SchedulyAvailabilityDbContext.cs",
+            "src/Services/Notification/Scheduly.Notification.Infrastructure/Persistence/SchedulyNotificationDbContext.cs",
+        ];
+
+        foreach (var relative in files)
+        {
+            var text = File.ReadAllText(Path.Combine(FindRepositoryRoot(), relative));
+            Assert.Contains("HasQueryFilter", text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void Checked_in_settings_do_not_point_at_a_production_host()
+    {
+        var root = FindRepositoryRoot();
+        var gitignore = File.ReadAllText(Path.Combine(root, ".gitignore"));
+        Assert.Contains(".env", gitignore, StringComparison.Ordinal);
+
+        foreach (var file in Directory.GetFiles(Path.Combine(root, "src"), "appsettings*.json", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("database.windows.net", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("vault.azure.net", text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     private static IEnumerable<string> FindProjects(string pattern)
     {
         return Directory.GetFiles(Path.Combine(FindRepositoryRoot(), "src"), pattern, SearchOption.AllDirectories);

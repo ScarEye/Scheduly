@@ -79,6 +79,8 @@ public sealed class BookingWorld
 
     public Barrier? Barrier { get; set; }
 
+    public int OverlapEntries;
+
     public void Reset()
     {
         DurationMode = "Fixed";
@@ -94,6 +96,7 @@ public sealed class BookingWorld
         Candidates = [];
         HoldOverlap = false;
         Barrier = null;
+        OverlapEntries = 0;
     }
 }
 
@@ -165,9 +168,13 @@ public sealed class TestOverlapGate(BookingWorld world) : IBookingOverlapGate
 {
     public Task WaitAsync(CancellationToken cancellationToken)
     {
-        if (world.HoldOverlap && world.Barrier is not null)
+        if (world.HoldOverlap && world.Barrier is Barrier barrier)
         {
-            world.Barrier.SignalAndWait(TimeSpan.FromSeconds(20), cancellationToken);
+            var entry = Interlocked.Increment(ref world.OverlapEntries);
+            if (entry <= barrier.ParticipantCount)
+            {
+                barrier.SignalAndWait(TimeSpan.FromSeconds(20), cancellationToken);
+            }
         }
 
         return Task.CompletedTask;

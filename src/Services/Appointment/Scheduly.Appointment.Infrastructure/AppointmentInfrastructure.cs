@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Scheduly.Appointment.Application;
+using Scheduly.BuildingBlocks.Application;
 using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Appointment.Infrastructure.Clients;
 using Scheduly.Appointment.Infrastructure.Persistence;
@@ -18,6 +19,8 @@ public static class AppointmentInfrastructure
             throw new InvalidOperationException("ConnectionStrings:Database is required.");
         }
 
+        services.AddScoped<QueryTenant>();
+        services.AddScoped<IQueryTenant>(provider => provider.GetRequiredService<QueryTenant>());
         services.AddDbContext<SchedulyAppointmentDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
         services.AddHttpClient("identity", (_, client) => Configure(client, configuration["Identity:BaseUrl"], "Identity:BaseUrl"));

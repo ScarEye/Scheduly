@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Scheduly.BuildingBlocks.Application;
 
 namespace Scheduly.Notification.Application;
 
@@ -184,13 +185,20 @@ public sealed class AppointmentNotifier(
             time.GetUtcNow(),
             null);
 
-    private void Log(string templateKey, Guid appointmentId, Guid businessId, string status) =>
+    private void Log(string templateKey, Guid appointmentId, Guid businessId, string status)
+    {
+        if (status == DeliveryStates.Failed)
+        {
+            SchedulyMetrics.NotificationFailures.Add(1);
+        }
+
         logger.LogInformation(
             "Appointment mail {TemplateKey} for appointment {AppointmentId} in business {BusinessId} is {Status}.",
             templateKey,
             appointmentId,
             businessId,
             status);
+    }
 
     private static (string Guest, string Business) Templates(AppointmentMailKind kind) => kind switch
     {

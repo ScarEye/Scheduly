@@ -56,6 +56,8 @@ services:
         PROJECT: src/ApiGateway/Scheduly.ApiGateway/Scheduly.ApiGateway.csproj
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
+      OpenTelemetry__ServiceName: scheduly-gateway
     entrypoint: ["dotnet", "Scheduly.ApiGateway.dll"]
     ports:
       - "8080:8080"
@@ -87,6 +89,8 @@ services:
         PROJECT: src/Bff/Scheduly.BookingBff/Scheduly.BookingBff.csproj
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
+      OpenTelemetry__ServiceName: scheduly-booking-bff
     entrypoint: ["dotnet", "Scheduly.BookingBff.dll"]
     ports:
       - "8081:8080"
@@ -116,6 +120,8 @@ services:
         PROJECT: src/Services/Identity/Scheduly.Identity.Api/Scheduly.Identity.Api.csproj
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
+      OpenTelemetry__ServiceName: scheduly-identity
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_identity;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
       ConnectionStrings__Redis: redis:6379
       Smtp__Host: mailpit
@@ -142,6 +148,8 @@ services:
         PROJECT: src/Services/Business/Scheduly.Business.Api/Scheduly.Business.Api.csproj
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
+      OpenTelemetry__ServiceName: scheduly-business
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_business;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
       Identity__BaseUrl: http://identity:8080
@@ -166,6 +174,8 @@ services:
         PROJECT: src/Services/Employee/Scheduly.Employee.Api/Scheduly.Employee.Api.csproj
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
+      OpenTelemetry__ServiceName: scheduly-employee
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_employee;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
       Identity__BaseUrl: http://identity:8080
@@ -191,6 +201,8 @@ services:
         PROJECT: src/Services/Catalog/Scheduly.Catalog.Api/Scheduly.Catalog.Api.csproj
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
+      OpenTelemetry__ServiceName: scheduly-catalog
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_catalog;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
       Identity__BaseUrl: http://identity:8080
@@ -216,6 +228,8 @@ services:
         PROJECT: src/Services/Availability/Scheduly.Availability.Api/Scheduly.Availability.Api.csproj
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
+      OpenTelemetry__ServiceName: scheduly-availability
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_availability;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
     entrypoint: ["dotnet", "Scheduly.Availability.Api.dll"]
@@ -247,6 +261,8 @@ services:
         PROJECT: src/Services/Appointment/Scheduly.Appointment.Api/Scheduly.Appointment.Api.csproj
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
+      OpenTelemetry__ServiceName: scheduly-appointment
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_appointment;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
     entrypoint: ["dotnet", "Scheduly.Appointment.Api.dll"]
@@ -268,6 +284,8 @@ services:
         PROJECT: src/Services/Notification/Scheduly.Notification.Api/Scheduly.Notification.Api.csproj
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
+      OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
+      OpenTelemetry__ServiceName: scheduly-notification
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_notification;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
       Smtp__Host: mailpit
@@ -285,6 +303,44 @@ services:
       mailpit:
         condition: service_started
     healthcheck: *http-ready
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.120.1
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./infrastructure/monitoring/otel-collector.yaml:/etc/otel/config.yaml:ro
+    ports:
+      - "4317:4317"
+    depends_on:
+      - tempo
+
+  tempo:
+    image: grafana/tempo:2.7.2
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./infrastructure/monitoring/tempo.yaml:/etc/tempo.yaml:ro
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    volumes:
+      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - otel-collector
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    ports:
+      - "3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+      - tempo
 
 volumes:
   postgres-data:

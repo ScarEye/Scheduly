@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Scheduly.BuildingBlocks.Application;
 using Scheduly.BuildingBlocks.Messaging;
 
 namespace Scheduly.Notification.Infrastructure.Persistence;
@@ -37,8 +38,23 @@ public sealed class DeliveryRow
     public DateTimeOffset? SentAt { get; set; }
 }
 
-public sealed class SchedulyNotificationDbContext(DbContextOptions<SchedulyNotificationDbContext> options) : DbContext(options)
+public sealed class SchedulyNotificationDbContext : DbContext
 {
+    private readonly IQueryTenant _tenant;
+
+    public SchedulyNotificationDbContext(DbContextOptions<SchedulyNotificationDbContext> options)
+        : this(options, EmptyTenant.Instance)
+    {
+    }
+
+    public SchedulyNotificationDbContext(DbContextOptions<SchedulyNotificationDbContext> options, IQueryTenant tenant)
+        : base(options)
+    {
+        _tenant = tenant;
+    }
+
+    public Guid CurrentBusinessId => _tenant.BusinessId;
+
     public DbSet<DeliveryRow> Deliveries => Set<DeliveryRow>();
 
     public DbSet<InboxMessage> Inbox => Set<InboxMessage>();
@@ -65,11 +81,21 @@ public sealed class SchedulyNotificationDbContext(DbContextOptions<SchedulyNotif
                 .IsUnique()
                 .HasFilter("template_key = 'guest-reminder' AND status = 'pending'");
             entity.HasIndex(row => new { row.Status, row.DueAt });
+            entity.HasQueryFilter(row => CurrentBusinessId == Guid.Empty || row.BusinessId == CurrentBusinessId);
         });
 
         InboxModel.Configure(builder);
         SnakeCase.Apply(builder);
         builder.Entity<DeliveryRow>().ToTable("delivery");
+    }
+
+    private sealed class EmptyTenant : IQueryTenant
+    {
+        public static readonly EmptyTenant Instance = new();
+
+        public Guid BusinessId => Guid.Empty;
+
+        public void Use(Guid businessId) => _ = businessId;
     }
 }
 

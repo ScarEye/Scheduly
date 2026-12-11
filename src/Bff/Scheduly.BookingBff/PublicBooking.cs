@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Scheduly.BuildingBlocks.Web;
 using StackExchange.Redis;
 
 namespace Scheduly.BookingBff;
@@ -104,6 +106,8 @@ public sealed class PublicBooking(IHttpClientFactory clients, IConfiguration con
 
     public async Task<ProxyResult> CreateAsync(string slug, string clientIp, string idempotencyKey, string body, CancellationToken cancellationToken)
     {
+        using var activity = SchedulyActivity.Source.StartActivity("booking.create", ActivityKind.Internal);
+        activity?.SetTag("booking.slug", slug);
         try
         {
             if (!await rateLimiter.AllowAsync(clientIp, slug, cancellationToken))
@@ -189,6 +193,13 @@ public sealed class PublicBooking(IHttpClientFactory clients, IConfiguration con
             var client = clients.CreateClient(clientName);
             using var request = new HttpRequestMessage(method, path);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (Activity.Current is Activity activity)
+            {
+                var flags = activity.Recorded ? "01" : "00";
+                request.Headers.TryAddWithoutValidation(
+                    "traceparent",
+                    $"00-{activity.TraceId.ToHexString()}-{activity.SpanId.ToHexString()}-{flags}");
+            }
             if (!string.IsNullOrWhiteSpace(idempotencyKey))
             {
                 request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);

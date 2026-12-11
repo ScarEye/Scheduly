@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Scheduly.BuildingBlocks.Application;
 using Scheduly.BuildingBlocks.Messaging;
 
 namespace Scheduly.Availability.Infrastructure.Persistence;
@@ -107,8 +108,23 @@ public sealed class BlockStream
     public Guid EmployeeId { get; set; }
 }
 
-public sealed class SchedulyAvailabilityDbContext(DbContextOptions<SchedulyAvailabilityDbContext> options) : DbContext(options)
+public sealed class SchedulyAvailabilityDbContext : DbContext
 {
+    private readonly IQueryTenant _tenant;
+
+    public SchedulyAvailabilityDbContext(DbContextOptions<SchedulyAvailabilityDbContext> options)
+        : this(options, EmptyTenant.Instance)
+    {
+    }
+
+    public SchedulyAvailabilityDbContext(DbContextOptions<SchedulyAvailabilityDbContext> options, IQueryTenant tenant)
+        : base(options)
+    {
+        _tenant = tenant;
+    }
+
+    public Guid CurrentBusinessId => _tenant.BusinessId;
+
     public DbSet<InboxMessage> Inbox => Set<InboxMessage>();
 
     public DbSet<ProjectedBusiness> Businesses => Set<ProjectedBusiness>();
@@ -135,6 +151,7 @@ public sealed class SchedulyAvailabilityDbContext(DbContextOptions<SchedulyAvail
             entity.Property(row => row.HoursAt).HasColumnType("timestamptz");
             entity.Property(row => row.PolicyAt).HasColumnType("timestamptz");
             entity.Property(row => row.StatusAt).HasColumnType("timestamptz");
+            entity.HasQueryFilter(row => CurrentBusinessId == Guid.Empty || row.BusinessId == CurrentBusinessId);
         });
 
         builder.Entity<ProjectedEmployee>(entity =>
@@ -148,6 +165,7 @@ public sealed class SchedulyAvailabilityDbContext(DbContextOptions<SchedulyAvail
             entity.Property(row => row.TimeOffJson).HasColumnType("jsonb");
             entity.Property(row => row.ScheduleAt).HasColumnType("timestamptz");
             entity.Property(row => row.ActiveAt).HasColumnType("timestamptz");
+            entity.HasQueryFilter(row => CurrentBusinessId == Guid.Empty || row.BusinessId == CurrentBusinessId);
         });
 
         builder.Entity<ProjectedService>(entity =>
@@ -158,6 +176,7 @@ public sealed class SchedulyAvailabilityDbContext(DbContextOptions<SchedulyAvail
             entity.Property(row => row.EmployeeIdsJson).HasColumnType("jsonb");
             entity.Property(row => row.TimingAt).HasColumnType("timestamptz");
             entity.Property(row => row.AssignmentsAt).HasColumnType("timestamptz");
+            entity.HasQueryFilter(row => CurrentBusinessId == Guid.Empty || row.BusinessId == CurrentBusinessId);
         });
 
         builder.Entity<ProjectedBlock>(entity =>
@@ -169,15 +188,26 @@ public sealed class SchedulyAvailabilityDbContext(DbContextOptions<SchedulyAvail
             entity.Property(row => row.BlockedEnd).HasColumnType("timestamptz");
             entity.Property(row => row.OccurredAt).HasColumnType("timestamptz");
             entity.HasIndex(row => new { row.BusinessId, row.EmployeeId });
+            entity.HasQueryFilter(row => CurrentBusinessId == Guid.Empty || row.BusinessId == CurrentBusinessId);
         });
 
         builder.Entity<BlockStream>(entity =>
         {
             entity.ToTable("block_stream");
             entity.HasKey(row => new { row.BusinessId, row.EmployeeId });
+            entity.HasQueryFilter(row => CurrentBusinessId == Guid.Empty || row.BusinessId == CurrentBusinessId);
         });
 
         SnakeCase.Apply(builder);
+    }
+
+    private sealed class EmptyTenant : IQueryTenant
+    {
+        public static readonly EmptyTenant Instance = new();
+
+        public Guid BusinessId => Guid.Empty;
+
+        public void Use(Guid businessId) => _ = businessId;
     }
 }
 

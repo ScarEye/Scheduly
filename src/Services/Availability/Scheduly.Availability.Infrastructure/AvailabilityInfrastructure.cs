@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Scheduly.Availability.Application;
 using Scheduly.Availability.Infrastructure.Persistence;
+using Scheduly.BuildingBlocks.Application;
 using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Contracts.V1;
 
@@ -18,6 +19,8 @@ public static class AvailabilityInfrastructure
             throw new InvalidOperationException("ConnectionStrings:Database is required.");
         }
 
+        services.AddScoped<QueryTenant>();
+        services.AddScoped<IQueryTenant>(provider => provider.GetRequiredService<QueryTenant>());
         services.AddDbContext<SchedulyAvailabilityDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<ProjectionStore>();
         services.AddSingleton<IInternalTokens, InternalTokens>();

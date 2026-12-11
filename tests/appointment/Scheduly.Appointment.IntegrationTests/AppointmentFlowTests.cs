@@ -230,6 +230,56 @@ public sealed class AppointmentFlowTests(AppointmentInfra infra) : IClassFixture
         Assert.Equal(infra.Factory.World.OtherEmployeeId, booking!.EmployeeId);
     }
 
+    [Fact]
+    public async Task Other_business_cannot_mutate_an_appointment()
+    {
+        await ResetAsync();
+        using var ownerA = Client(owner: true);
+        var created = await PostStaffAsync(ownerA, Visit, "tenant-write", "ada@example.com");
+        var booking = await created.Content.ReadFromJsonAsync<AppointmentView>(Json);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.NotNull(booking);
+
+        using var ownerB = Client(owner: true, infra.Factory.World.OtherBusinessId);
+        var foreign = await PostStaffAsync(ownerB, Visit.AddHours(4), "tenant-write-b", "bea@example.com");
+        Assert.Equal(HttpStatusCode.Created, foreign.StatusCode);
+
+        var cancel = await ownerB.PostAsync($"/api/appointments/{booking.Id}/cancel", null);
+        var reschedule = await SendJsonAsync(ownerB, HttpMethod.Post, $"/api/appointments/{booking.Id}/reschedule", JsonSerializer.Serialize(new { start = Visit.AddHours(2) }, Json));
+        var status = await SendJsonAsync(ownerB, HttpMethod.Post, $"/api/appointments/{booking.Id}/status", JsonSerializer.Serialize(new { status = "completed" }, Json));
+        var list = await ownerA.GetStringAsync("/api/appointments?view=day&date=2026-06-15");
+
+        Assert.Equal(HttpStatusCode.NotFound, cancel.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, reschedule.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, status.StatusCode);
+        Assert.Contains("ada@example.com", list, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("bea@example.com", list, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Concurrent_reschedules_of_one_slot_commit_once()
+    {
+        await ResetAsync();
+        using var client = Client(owner: true);
+        var first = await PostStaffAsync(client, Visit, "move-a", "ada@example.com");
+        var second = await PostStaffAsync(client, Visit.AddHours(4), "move-b", "bea@example.com");
+        var left = await first.Content.ReadFromJsonAsync<AppointmentView>(Json);
+        var right = await second.Content.ReadFromJsonAsync<AppointmentView>(Json);
+        Assert.NotNull(left);
+        Assert.NotNull(right);
+
+        var target = JsonSerializer.Serialize(new { start = Visit.AddHours(2) }, Json);
+        using var one = Client(owner: true);
+        using var two = Client(owner: true);
+        var moved = await Task.WhenAll(
+            SendJsonAsync(one, HttpMethod.Post, $"/api/appointments/{left.Id}/reschedule", target),
+            SendJsonAsync(two, HttpMethod.Post, $"/api/appointments/{right.Id}/reschedule", target));
+        var codes = moved.Select(response => response.StatusCode).OrderBy(code => code).ToArray();
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], codes);
+        Assert.Equal(2, await CountAsync(infra.Factory.World.BusinessId));
+    }
+
     private HttpClient Client(bool owner, Guid? businessId = null)
     {
         var client = infra.Factory.CreateClient();
@@ -270,6 +320,13 @@ public sealed class AppointmentFlowTests(AppointmentInfra infra) : IClassFixture
             $"/internal/businesses/{businessId}/appointments",
             Body(start, email, infra.Factory.World.EmployeeId, duration, null, includeEmployee: !anyEmployee),
             key);
+
+    private static async Task<HttpResponseMessage> SendJsonAsync(HttpClient client, HttpMethod method, string path, string body)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        return await client.SendAsync(request);
+    }
 
     private static async Task<HttpResponseMessage> PostRawAsync(HttpClient client, string path, string body, string key)
     {

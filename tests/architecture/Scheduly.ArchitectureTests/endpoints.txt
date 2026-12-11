@@ -1,0 +1,79 @@
+DELETE /api/employees/{id:guid}/time-off/{timeOffId:guid} tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+DELETE /api/services/{id:guid}/assignments/{employeeId:guid} tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+GET /api/admin/businesses admin
+GET /api/admin/status status
+GET /api/appointments tenant AppointmentFlowTests.Staff_of_business_a_does_not_list_business_b
+GET /api/appointments/status status
+GET /api/appointments/{id:guid} tenant AppointmentFlowTests.Staff_of_business_a_does_not_list_business_b
+GET /api/availability tenant AvailabilityApiTests.Other_business_queries_its_own_id
+GET /api/availability/status status
+GET /api/businesses/current tenant BusinessFlowTests.A_second_owner_cannot_read_or_retarget_the_first_business
+GET /api/businesses/slug-availability authenticated
+GET /api/businesses/status status
+GET /api/employees tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+GET /api/employees/status status
+GET /api/employees/{id:guid} tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+GET /api/identity/status status
+GET /api/notifications/appointments/{appointmentId:guid} tenant NotificationIsolationTests.Other_business_cannot_list_deliveries
+GET /api/notifications/status status
+GET /api/public/appointments/{token} public
+GET /api/public/appointments/{token}/availability public
+GET /api/public/businesses/{slug} public
+GET /api/public/businesses/{slug}/availability public
+GET /api/public/businesses/{slug}/employees public
+GET /api/public/businesses/{slug}/services public
+GET /api/services tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+GET /api/services/status status
+GET /api/services/{id:guid} tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+GET /health/live health
+GET /health/ready health
+GET /internal/businesses/{businessId:guid}/availability internal
+GET /internal/businesses/{businessId:guid}/booking-context internal
+GET /internal/businesses/{businessId:guid}/employees internal
+GET /internal/businesses/{businessId:guid}/employees/{employeeId:guid} internal
+GET /internal/businesses/{businessId:guid}/employees/{employeeId:guid}/calendar internal
+GET /internal/businesses/{businessId:guid}/services internal
+GET /internal/businesses/{businessId:guid}/services/{serviceId:guid} internal
+GET /internal/businesses/by-slug/{slug} internal
+GET /internal/guest/appointments internal
+GET /internal/probe internal
+POST /api/admin/businesses/{id:guid}/activate admin
+POST /api/admin/businesses/{id:guid}/suspend admin
+POST /api/appointments tenant AppointmentFlowTests.Other_business_cannot_mutate_an_appointment
+POST /api/appointments/{id:guid}/cancel tenant AppointmentFlowTests.Other_business_cannot_mutate_an_appointment
+POST /api/appointments/{id:guid}/reschedule tenant AppointmentFlowTests.Other_business_cannot_mutate_an_appointment
+POST /api/appointments/{id:guid}/status tenant AppointmentFlowTests.Other_business_cannot_mutate_an_appointment
+POST /api/businesses onboarding
+POST /api/employees tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+POST /api/employees/{id:guid}/deactivate tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+POST /api/employees/{id:guid}/time-off tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+POST /api/identity/accept-invite identity
+POST /api/identity/forgot-password identity
+POST /api/identity/login identity
+POST /api/identity/logout identity
+POST /api/identity/refresh identity
+POST /api/identity/register identity
+POST /api/identity/reset-password identity
+POST /api/identity/switch-membership identity
+POST /api/identity/verify-email identity
+POST /api/notifications/dead-letters/replay operator
+POST /api/public/appointments/{token}/cancel public
+POST /api/public/appointments/{token}/reschedule public
+POST /api/public/businesses/{slug}/appointments public
+POST /api/services tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+POST /api/services/{id:guid}/assignments tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+POST /internal/businesses/{businessId:guid}/activations internal
+POST /internal/businesses/{businessId:guid}/appointments internal
+POST /internal/businesses/{businessId:guid}/employees/{employeeId:guid}/assignments/remove internal
+POST /internal/guest/appointments/cancel internal
+POST /internal/guest/appointments/reschedule internal
+POST /internal/invitations internal
+POST /internal/memberships internal
+POST /internal/tokens internal
+PUT /api/businesses/current tenant BusinessFlowTests.A_second_owner_cannot_read_or_retarget_the_first_business
+PUT /api/businesses/current/hours tenant BusinessFlowTests.A_second_owner_cannot_read_or_retarget_the_first_business
+PUT /api/businesses/current/policies tenant BusinessFlowTests.A_second_owner_cannot_read_or_retarget_the_first_business
+PUT /api/employees/{id:guid} tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+PUT /api/employees/{id:guid}/schedule tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+PUT /api/services/{id:guid} tenant StaffFlowTests.Other_business_cannot_read_or_write_ids
+GET /internal/businesses/{businessId:guid}/employees/{employeeId:guid}/blocked-ranges internal
