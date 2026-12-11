@@ -143,6 +143,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "messaging", "messaging", "{
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scheduly.Messaging.IntegrationTests", "tests\messaging\Scheduly.Messaging.IntegrationTests\Scheduly.Messaging.IntegrationTests.csproj", "{466668BD-EE28-414E-B0CE-71E6E79F3FDE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scheduly.Notification.UnitTests", "tests\notification\Scheduly.Notification.UnitTests\Scheduly.Notification.UnitTests.csproj", "{2504DAFF-24BE-453F-8CDD-C90814F99102}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -729,6 +731,18 @@ Global
 		{466668BD-EE28-414E-B0CE-71E6E79F3FDE}.Release|x64.Build.0 = Release|Any CPU
 		{466668BD-EE28-414E-B0CE-71E6E79F3FDE}.Release|x86.ActiveCfg = Release|Any CPU
 		{466668BD-EE28-414E-B0CE-71E6E79F3FDE}.Release|x86.Build.0 = Release|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Debug|x64.Build.0 = Debug|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Debug|x86.Build.0 = Debug|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Release|x64.ActiveCfg = Release|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Release|x64.Build.0 = Release|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Release|x86.ActiveCfg = Release|Any CPU
+		{2504DAFF-24BE-453F-8CDD-C90814F99102}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -802,5 +816,6 @@ Global
 		{A0630A64-4E6B-4557-AFC0-3D30D7D6C917} = {EDF2BF46-81E2-A5E6-BE76-B883454BFB8E}
 		{3AB41C38-05DB-BFCC-9BA0-9BC97041A508} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{466668BD-EE28-414E-B0CE-71E6E79F3FDE} = {3AB41C38-05DB-BFCC-9BA0-9BC97041A508}
+		{2504DAFF-24BE-453F-8CDD-C90814F99102} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

@@ -1,0 +1,5 @@
+Hello {{guestName}},
+
+{{businessName}} confirmed your {{serviceName}} with {{employeeName}} at {{when}}.
+
+{{manageLine}}

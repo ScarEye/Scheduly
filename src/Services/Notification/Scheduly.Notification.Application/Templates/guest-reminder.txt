@@ -1,0 +1,5 @@
+Hello {{guestName}},
+
+This is a reminder for your {{serviceName}} with {{employeeName}} at {{businessName}} on {{when}}.
+
+{{manageLine}}

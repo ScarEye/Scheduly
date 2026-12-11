@@ -1,0 +1,3 @@
+Hello {{guestName}},
+
+Your {{serviceName}} with {{employeeName}} at {{businessName}} was moved to {{when}}.

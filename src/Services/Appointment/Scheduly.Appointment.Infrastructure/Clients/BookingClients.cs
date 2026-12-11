@@ -101,7 +101,10 @@ public sealed class HttpBookingFacts(IHttpClientFactory clients, IInternalTokens
             body.Policy.MaximumAdvanceDays,
             body.Policy.SlotGridMinutes,
             body.Policy.CancelCutoffHours,
-            body.Policy.RescheduleCutoffHours));
+            body.Policy.RescheduleCutoffHours,
+            body.Name ?? string.Empty,
+            body.ContactEmail,
+            body.Policy.ReminderLeadMinutes > 0 ? body.Policy.ReminderLeadMinutes : 1440));
     }
 
     public async Task<Result<ServiceSnapshot>> GetServiceAsync(Guid businessId, Guid serviceId, CancellationToken cancellationToken)
@@ -232,14 +235,17 @@ public sealed class HttpBookingFacts(IHttpClientFactory clients, IInternalTokens
         int MaximumAdvanceDays,
         int SlotGridMinutes,
         int CancelCutoffHours,
-        int RescheduleCutoffHours);
+        int RescheduleCutoffHours,
+        int ReminderLeadMinutes);
 
     private sealed record BusinessPayload(
         Guid BusinessId,
         string? TimeZoneId,
         string? Status,
         bool AcceptsBookings,
-        PolicyPayload? Policy);
+        PolicyPayload? Policy,
+        string? Name = null,
+        string? ContactEmail = null);
 
     private sealed record ServicePayload(
         Guid Id,

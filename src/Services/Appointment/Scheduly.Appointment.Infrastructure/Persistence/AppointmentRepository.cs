@@ -87,7 +87,8 @@ public sealed class AppointmentRepository(SchedulyAppointmentDbContext db, IBook
                 employeeId,
                 booking.BlockedStart,
                 booking.BlockedEnd,
-                booking.CreatedAt), booking.CreatedAt);
+                booking.CreatedAt,
+                Notice(booking, rawToken)), booking.CreatedAt);
 
             try
             {
@@ -183,7 +184,8 @@ public sealed class AppointmentRepository(SchedulyAppointmentDbContext db, IBook
                     booking.BusinessId,
                     booking.Id,
                     booking.EmployeeId,
-                    change.ChangedAt), change.ChangedAt);
+                    change.ChangedAt,
+                    Notice(booking, null)), change.ChangedAt);
             }
             else if (change.PreviousVisitStart is not null)
             {
@@ -194,7 +196,8 @@ public sealed class AppointmentRepository(SchedulyAppointmentDbContext db, IBook
                     booking.EmployeeId,
                     booking.BlockedStart,
                     booking.BlockedEnd,
-                    change.ChangedAt), change.ChangedAt);
+                    change.ChangedAt,
+                    Notice(booking, null)), change.ChangedAt);
             }
         }
 
@@ -251,6 +254,19 @@ public sealed class AppointmentRepository(SchedulyAppointmentDbContext db, IBook
     }
 
     private static DateTimeOffset Utc(DateTimeOffset value) => value.ToUniversalTime();
+
+    private static AppointmentNotice Notice(AppointmentBooking booking, string? token) => new(
+        booking.CustomerName,
+        booking.CustomerEmail,
+        booking.BusinessName,
+        booking.BusinessContactEmail,
+        booking.ServiceName,
+        booking.EmployeeName,
+        booking.VisitStart,
+        booking.VisitEnd,
+        booking.TimeZoneId,
+        booking.ReminderLeadMinutes,
+        token);
 }
 
 internal static class PostgresErrors
@@ -300,6 +316,9 @@ internal static class AppointmentMapper
         row.MaximumAdvanceDays = booking.MaximumAdvanceDays;
         row.SlotGridMinutes = booking.SlotGridMinutes;
         row.TimeZoneId = booking.TimeZoneId;
+        row.BusinessName = booking.BusinessName;
+        row.BusinessContactEmail = booking.BusinessContactEmail;
+        row.ReminderLeadMinutes = booking.ReminderLeadMinutes;
         row.Channel = BookingChannels.ToName(booking.Channel);
         row.TokenHash = booking.TokenHash;
         row.CreatedAt = Utc(booking.CreatedAt);
@@ -364,7 +383,10 @@ internal static class AppointmentMapper
             row.OverrideActorId,
             row.OverrideReason,
             row.TokenHash,
-            row.CreatedAt);
+            row.CreatedAt,
+            row.BusinessName,
+            row.BusinessContactEmail,
+            row.ReminderLeadMinutes);
     }
 
     public static AppointmentHistoryRecord ToHistory(Guid appointmentId, Guid businessId, AppointmentChange change) => new()

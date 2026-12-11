@@ -180,6 +180,7 @@ public sealed class CreateAppointment(
             return Result<AppointmentView>.Fail(FailureCodes.Validation, createError);
         }
 
+        booking.RememberNotice(business.Name, business.ContactEmail, business.ReminderLeadMinutes);
         return await appointments.CreateAsync(
             booking,
             candidates.Ids,

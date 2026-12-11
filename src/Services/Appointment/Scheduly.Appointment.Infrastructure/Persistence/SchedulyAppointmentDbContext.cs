@@ -69,6 +69,12 @@ public sealed class AppointmentRecord
 
     public string TimeZoneId { get; set; } = string.Empty;
 
+    public string BusinessName { get; set; } = string.Empty;
+
+    public string? BusinessContactEmail { get; set; }
+
+    public int ReminderLeadMinutes { get; set; } = 1440;
+
     public string Channel { get; set; } = "guest";
 
     public Guid? OverrideActorId { get; set; }
@@ -150,6 +156,9 @@ public sealed class SchedulyAppointmentDbContext(DbContextOptions<SchedulyAppoin
             entity.Property(row => row.PriceMode).HasMaxLength(16);
             entity.Property(row => row.Currency).HasMaxLength(3);
             entity.Property(row => row.TimeZoneId).HasMaxLength(80);
+            entity.Property(row => row.BusinessName).HasMaxLength(120).HasDefaultValue(string.Empty);
+            entity.Property(row => row.BusinessContactEmail).HasMaxLength(200);
+            entity.Property(row => row.ReminderLeadMinutes).HasDefaultValue(1440);
             entity.Property(row => row.Channel).HasMaxLength(16);
             entity.Property(row => row.OverrideReason).HasMaxLength(500);
             entity.Property(row => row.TokenHash).HasMaxLength(32);

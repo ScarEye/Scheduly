@@ -1,0 +1,3 @@
+A booking was moved at {{businessName}}.
+
+{{guestName}} is now booked for {{serviceName}} with {{employeeName}} at {{when}}.
