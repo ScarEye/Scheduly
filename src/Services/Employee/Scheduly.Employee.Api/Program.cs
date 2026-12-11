@@ -4,6 +4,7 @@ using Scheduly.Employee.Api;
 using Scheduly.Employee.Application;
 using Scheduly.Employee.Infrastructure;
 
+MigrateCommand.Configure(args);
 var builder = WebApplication.CreateBuilder(args);
 builder.AddSchedulyDefaults(usesDatabase: true);
 builder.AddSchedulyRabbitHealth();
@@ -38,6 +39,11 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 await EmployeeInfrastructure.PrepareEmployeeAsync(app.Services);
+if (MigrateCommand.Requested(args))
+{
+    return;
+}
+
 app.UseSchedulyDefaults(mapControllers: false);
 app.UseAuthentication();
 app.UseAuthorization();

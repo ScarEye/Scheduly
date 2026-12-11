@@ -94,6 +94,11 @@ public static class IdentityInfrastructure
 
     public static async Task PrepareIdentityAsync(this WebApplication app)
     {
+        if (!DatabaseMigration.ShouldApply(app.Configuration, app.Environment))
+        {
+            return;
+        }
+
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SchedulyIdentityDbContext>();
         await db.Database.MigrateAsync();

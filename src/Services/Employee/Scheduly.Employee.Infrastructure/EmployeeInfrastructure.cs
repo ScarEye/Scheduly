@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Employee.Application;
 using Scheduly.Employee.Infrastructure.Catalog;
@@ -31,6 +32,11 @@ public static class EmployeeInfrastructure
 
     public static async Task PrepareEmployeeAsync(IServiceProvider services)
     {
+        if (!DatabaseMigration.ShouldApply(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IHostEnvironment>()))
+        {
+            return;
+        }
+
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SchedulyEmployeeDbContext>();
         await db.Database.MigrateAsync();

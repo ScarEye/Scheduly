@@ -4,6 +4,7 @@ using Scheduly.Catalog.Api;
 using Scheduly.Catalog.Application;
 using Scheduly.Catalog.Infrastructure;
 
+MigrateCommand.Configure(args);
 var builder = WebApplication.CreateBuilder(args);
 builder.AddSchedulyDefaults(usesDatabase: true);
 builder.AddSchedulyRabbitHealth();
@@ -38,6 +39,11 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 await CatalogInfrastructure.PrepareCatalogAsync(app.Services);
+if (MigrateCommand.Requested(args))
+{
+    return;
+}
+
 app.UseSchedulyDefaults(mapControllers: false);
 app.UseAuthentication();
 app.UseAuthorization();

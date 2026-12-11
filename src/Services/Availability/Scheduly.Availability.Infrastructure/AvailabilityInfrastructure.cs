@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Scheduly.Availability.Application;
 using Scheduly.Availability.Infrastructure.Persistence;
 using Scheduly.BuildingBlocks.Application;
@@ -39,6 +40,11 @@ public static class AvailabilityInfrastructure
 
     public static async Task PrepareAvailabilityAsync(IServiceProvider services)
     {
+        if (!DatabaseMigration.ShouldApply(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IHostEnvironment>()))
+        {
+            return;
+        }
+
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SchedulyAvailabilityDbContext>();
         await db.Database.MigrateAsync();

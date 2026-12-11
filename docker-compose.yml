@@ -58,7 +58,6 @@ services:
       ASPNETCORE_ENVIRONMENT: Docker
       OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
       OpenTelemetry__ServiceName: scheduly-gateway
-    entrypoint: ["dotnet", "Scheduly.ApiGateway.dll"]
     ports:
       - "8080:8080"
     depends_on:
@@ -91,7 +90,6 @@ services:
       ASPNETCORE_ENVIRONMENT: Docker
       OpenTelemetry__OtlpEndpoint: http://otel-collector:4317
       OpenTelemetry__ServiceName: scheduly-booking-bff
-    entrypoint: ["dotnet", "Scheduly.BookingBff.dll"]
     ports:
       - "8081:8080"
     depends_on:
@@ -129,7 +127,6 @@ services:
       Employee__BaseUrl: http://employee:8080
       PlatformAdmin__Email: ${PLATFORM_ADMIN_EMAIL:-}
       PlatformAdmin__Password: ${PLATFORM_ADMIN_PASSWORD:-}
-    entrypoint: ["dotnet", "Scheduly.Identity.Api.dll"]
     ports:
       - "8082:8080"
     depends_on:
@@ -153,7 +150,6 @@ services:
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_business;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
       Identity__BaseUrl: http://identity:8080
-    entrypoint: ["dotnet", "Scheduly.Business.Api.dll"]
     ports:
       - "8083:8080"
     depends_on:
@@ -180,7 +176,6 @@ services:
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
       Identity__BaseUrl: http://identity:8080
       Catalog__BaseUrl: http://catalog:8080
-    entrypoint: ["dotnet", "Scheduly.Employee.Api.dll"]
     ports:
       - "8084:8080"
     depends_on:
@@ -207,7 +202,6 @@ services:
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
       Identity__BaseUrl: http://identity:8080
       Employee__BaseUrl: http://employee:8080
-    entrypoint: ["dotnet", "Scheduly.Catalog.Api.dll"]
     ports:
       - "8085:8080"
     depends_on:
@@ -232,7 +226,6 @@ services:
       OpenTelemetry__ServiceName: scheduly-availability
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_availability;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
-    entrypoint: ["dotnet", "Scheduly.Availability.Api.dll"]
     ports:
       - "8086:8080"
     depends_on:
@@ -265,7 +258,6 @@ services:
       OpenTelemetry__ServiceName: scheduly-appointment
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_appointment;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
       ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
-    entrypoint: ["dotnet", "Scheduly.Appointment.Api.dll"]
     ports:
       - "8087:8080"
     depends_on:
@@ -291,8 +283,7 @@ services:
       Smtp__Host: mailpit
       Smtp__Port: 1025
       Smtp__From: scheduly@localhost
-      Notifications__PublicBaseUrl: http://localhost:8080/api/public/appointments
-    entrypoint: ["dotnet", "Scheduly.Notification.Api.dll"]
+      Notifications__PublicBaseUrl: http://localhost:5173/manage
     ports:
       - "8088:8080"
     depends_on:
@@ -341,6 +332,48 @@ services:
     depends_on:
       - prometheus
       - tempo
+
+  booking:
+    image: scheduly-booking
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        APP: booking
+    environment:
+      GATEWAY_URL: http://gateway:8080
+    ports:
+      - "5173:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  dashboard:
+    image: scheduly-dashboard
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        APP: dashboard
+    environment:
+      GATEWAY_URL: http://gateway:8080
+    ports:
+      - "5174:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
 volumes:
   postgres-data:

@@ -2,6 +2,7 @@ using Scheduly.Appointment.Application;
 using Scheduly.Appointment.Infrastructure;
 using Scheduly.BuildingBlocks.Web;
 
+MigrateCommand.Configure(args);
 var builder = WebApplication.CreateBuilder(args);
 builder.AddSchedulyDefaults(usesDatabase: true);
 builder.AddSchedulyRabbitHealth();
@@ -26,6 +27,11 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 await AppointmentInfrastructure.PrepareAppointmentAsync(app.Services);
+if (MigrateCommand.Requested(args))
+{
+    return;
+}
+
 app.UseSchedulyDefaults(mapControllers: false);
 app.UseAuthentication();
 app.UseAuthorization();

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Scheduly.Appointment.Application;
 using Scheduly.BuildingBlocks.Application;
 using Scheduly.BuildingBlocks.Messaging;
@@ -36,6 +37,11 @@ public static class AppointmentInfrastructure
 
     public static async Task PrepareAppointmentAsync(IServiceProvider services)
     {
+        if (!DatabaseMigration.ShouldApply(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IHostEnvironment>()))
+        {
+            return;
+        }
+
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SchedulyAppointmentDbContext>();
         await db.Database.MigrateAsync();
