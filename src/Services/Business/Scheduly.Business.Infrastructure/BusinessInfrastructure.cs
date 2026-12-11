@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Business.Application;
 using Scheduly.Business.Infrastructure.Identity;
@@ -46,6 +47,11 @@ public static class BusinessInfrastructure
 
     public static async Task PrepareBusinessAsync(IServiceProvider services)
     {
+        if (!DatabaseMigration.ShouldApply(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IHostEnvironment>()))
+        {
+            return;
+        }
+
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SchedulyBusinessDbContext>();
         await db.Database.MigrateAsync();

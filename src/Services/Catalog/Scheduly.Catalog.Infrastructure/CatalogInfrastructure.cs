@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Catalog.Application;
 using Scheduly.Catalog.Infrastructure.Employees;
@@ -52,6 +53,11 @@ public static class CatalogInfrastructure
 
     public static async Task PrepareCatalogAsync(IServiceProvider services)
     {
+        if (!DatabaseMigration.ShouldApply(services.GetRequiredService<IConfiguration>(), services.GetRequiredService<IHostEnvironment>()))
+        {
+            return;
+        }
+
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SchedulyCatalogDbContext>();
         await db.Database.MigrateAsync();

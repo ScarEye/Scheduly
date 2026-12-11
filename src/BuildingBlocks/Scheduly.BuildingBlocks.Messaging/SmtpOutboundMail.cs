@@ -40,10 +40,24 @@ public sealed class SmtpOutboundMail(IConfiguration configuration) : IOutboundMa
 
         message.Body = body.ToMessageBody();
 
+        var user = configuration["Smtp:User"];
+        var password = configuration["Smtp:Password"];
+        var socket = port switch
+        {
+            465 => SecureSocketOptions.SslOnConnect,
+            587 => SecureSocketOptions.StartTls,
+            _ => SecureSocketOptions.None,
+        };
+
         using var client = new SmtpClient();
         try
         {
-            await client.ConnectAsync(host, port, SecureSocketOptions.None, cancellationToken);
+            await client.ConnectAsync(host, port, socket, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(user))
+            {
+                await client.AuthenticateAsync(user, password ?? string.Empty, cancellationToken);
+            }
+
             await client.SendAsync(message, cancellationToken);
             await client.DisconnectAsync(true, cancellationToken);
         }

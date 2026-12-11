@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  dotnet:
+    name: Restore, build, and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Scheduly.sln
+
+      - name: Build
+        run: dotnet build Scheduly.sln --no-restore -c Release
+
+      - name: Test
+        run: dotnet test Scheduly.sln --no-build -c Release
+
+  frontends:
+    name: Build frontends
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build booking
+        working-directory: apps/booking
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build dashboard
+        working-directory: apps/dashboard
+        run: |
+          npm ci
+          npm run build
+
+  images:
+    name: Build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gateway
+            file: infrastructure/docker/Dockerfile
+            build-args: PROJECT=src/ApiGateway/Scheduly.ApiGateway/Scheduly.ApiGateway.csproj
+          - name: booking-bff
+            file: infrastructure/docker/Dockerfile
+            build-args: PROJECT=src/Bff/Scheduly.BookingBff/Scheduly.BookingBff.csproj
+          - name: identity
+            file: infrastructure/docker/Dockerfile
+            build-args: PROJECT=src/Services/Identity/Scheduly.Identity.Api/Scheduly.Identity.Api.csproj
+          - name: business
+            file: infrastructure/docker/Dockerfile
+            build-args: PROJECT=src/Services/Business/Scheduly.Business.Api/Scheduly.Business.Api.csproj
+          - name: employee
+            file: infrastructure/docker/Dockerfile
+            build-args: PROJECT=src/Services/Employee/Scheduly.Employee.Api/Scheduly.Employee.Api.csproj
+          - name: catalog
+            file: infrastructure/docker/Dockerfile
+            build-args: PROJECT=src/Services/Catalog/Scheduly.Catalog.Api/Scheduly.Catalog.Api.csproj
+          - name: availability
+            file: infrastructure/docker/Dockerfile
+            build-args: PROJECT=src/Services/Availability/Scheduly.Availability.Api/Scheduly.Availability.Api.csproj
+          - name: appointment
+            file: infrastructure/docker/Dockerfile
+            build-args: PROJECT=src/Services/Appointment/Scheduly.Appointment.Api/Scheduly.Appointment.Api.csproj
+          - name: notification
+            file: infrastructure/docker/Dockerfile
+            build-args: PROJECT=src/Services/Notification/Scheduly.Notification.Api/Scheduly.Notification.Api.csproj
+          - name: booking
+            file: infrastructure/docker/Dockerfile.web
+            build-args: APP=booking
+          - name: dashboard
+            file: infrastructure/docker/Dockerfile.web
+            build-args: APP=dashboard
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          push: false
+          build-args: ${{ matrix.build-args }}

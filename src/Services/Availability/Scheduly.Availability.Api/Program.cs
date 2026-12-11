@@ -2,6 +2,7 @@ using Scheduly.Availability.Application;
 using Scheduly.Availability.Infrastructure;
 using Scheduly.BuildingBlocks.Web;
 
+MigrateCommand.Configure(args);
 var builder = WebApplication.CreateBuilder(args);
 builder.AddSchedulyDefaults(usesDatabase: true);
 builder.AddSchedulyRabbitHealth();
@@ -19,9 +20,14 @@ builder.Services.AddAuthorization(options =>
 });
 
 var app = builder.Build();
-if (!app.Environment.IsEnvironment("Testing"))
+if (MigrateCommand.Requested(args) || !app.Environment.IsEnvironment("Testing"))
 {
     await AvailabilityInfrastructure.PrepareAvailabilityAsync(app.Services);
+}
+
+if (MigrateCommand.Requested(args))
+{
+    return;
 }
 
 app.UseSchedulyDefaults(mapControllers: false);

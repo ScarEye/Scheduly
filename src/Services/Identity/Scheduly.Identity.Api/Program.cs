@@ -2,6 +2,7 @@ using Scheduly.BuildingBlocks.Web;
 using Scheduly.Identity.Application;
 using Scheduly.Identity.Infrastructure;
 
+MigrateCommand.Configure(args);
 var builder = WebApplication.CreateBuilder(args);
 builder.AddSchedulyDefaults(usesDatabase: true);
 builder.Services.AddIdentityApplication();
@@ -25,6 +26,11 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 await app.PrepareIdentityAsync();
+if (MigrateCommand.Requested(args))
+{
+    return;
+}
+
 app.UseSchedulyDefaults(mapControllers: false);
 app.UseAuthentication();
 app.UseAuthorization();

@@ -3,8 +3,11 @@
 **/.idea
 **/bin
 **/obj
+**/node_modules
+**/dist
+**/.env
+**/.env.*
 **/TestResults
+**/artifacts
 **/*.md
 **/*.user
-**/node_modules
-.env
