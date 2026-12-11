@@ -94,11 +94,19 @@ Windows, Visual Studio 2026, the .NET 10 SDK, Docker Desktop, and Git. Building 
 
 ## Run locally
 
-Infrastructure and the API processes run together:
+Infrastructure, the APIs, and both sites run together:
 
 ```powershell
 docker compose up --build
 ```
+
+After a code change, rebuild one image at a time and recreate those containers. A parallel build restores NuGet for every service at once and times out on a slow connection.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\rebuild.ps1
+```
+
+Pass `-Service identity` to rebuild a single container. The script also builds the guest site and the dashboard.
 
 The local database password is `scheduly_dev_password`, user `scheduly`. It is only for Compose on this machine. Copy `.env.example` to `.env` only if you need to change it, and keep the same value in each service's `appsettings.Development.json` when you run an API with `dotnet run`.
 
