@@ -1,9 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Catalog.Application;
 using Scheduly.Catalog.Infrastructure.Employees;
+using Scheduly.Catalog.Infrastructure.Messaging;
 using Scheduly.Catalog.Infrastructure.Persistence;
+using Scheduly.Contracts.V1;
 
 namespace Scheduly.Catalog.Infrastructure;
 
@@ -19,6 +22,9 @@ public static class CatalogInfrastructure
 
         services.AddDbContext<SchedulyCatalogDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IServiceRepository, ServiceRepository>();
+        services.AddScoped<ICatalogChangeLog, CatalogChangeLog>();
+        services.AddOutboxDispatcher(configuration);
+        services.AddIntegrationConsumer<EmployeeDeactivatedHandler>(configuration, "catalog.integration", [EventNames.EmployeeDeactivated]);
         services.AddHttpClient("identity", (_, client) =>
         {
             var baseUrl = configuration["Identity:BaseUrl"];

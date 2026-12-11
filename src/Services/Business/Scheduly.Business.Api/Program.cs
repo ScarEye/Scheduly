@@ -6,6 +6,7 @@ using Scheduly.Business.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddSchedulyDefaults(usesDatabase: true);
+builder.AddSchedulyRabbitHealth();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());

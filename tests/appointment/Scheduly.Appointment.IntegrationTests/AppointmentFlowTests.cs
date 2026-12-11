@@ -298,6 +298,6 @@ public sealed class AppointmentFlowTests(AppointmentInfra infra) : IClassFixture
         infra.Factory.World.Reset();
         using var scope = infra.Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<SchedulyAppointmentDbContext>();
-        await db.Database.ExecuteSqlRawAsync("TRUNCATE appointment_history, idempotency_key, appointment CASCADE");
+        await db.Database.ExecuteSqlRawAsync("TRUNCATE appointment_history, idempotency_key, appointment, outbox_message CASCADE");
     }
 }

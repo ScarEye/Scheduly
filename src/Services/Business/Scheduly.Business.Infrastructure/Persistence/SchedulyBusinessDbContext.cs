@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Business.Application.Tenancy;
 using Scheduly.Business.Domain;
 
@@ -43,6 +44,8 @@ public sealed class SchedulyBusinessDbContext : DbContext
             entity.Navigation(profile => profile.Hours).HasField("_hours").UsePropertyAccessMode(PropertyAccessMode.Field);
             entity.OwnsOne(profile => profile.Policy);
         });
+
+        OutboxModel.Configure(builder);
 
         builder.Entity<OpeningHours>(entity =>
         {

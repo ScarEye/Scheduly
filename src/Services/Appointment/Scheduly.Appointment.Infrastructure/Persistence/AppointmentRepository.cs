@@ -3,6 +3,8 @@ using Npgsql;
 using Scheduly.Appointment.Application;
 using Scheduly.Appointment.Domain;
 using Scheduly.BuildingBlocks.Application;
+using Scheduly.BuildingBlocks.Messaging;
+using Scheduly.Contracts.V1;
 
 namespace Scheduly.Appointment.Infrastructure.Persistence;
 
@@ -77,6 +79,15 @@ public sealed class AppointmentRepository(SchedulyAppointmentDbContext db, IBook
             {
                 db.History.Add(AppointmentMapper.ToHistory(booking.Id, booking.BusinessId, change));
             }
+
+            OutboxWriter.Add(db, new AppointmentBooked(
+                Guid.Empty,
+                booking.BusinessId,
+                booking.Id,
+                employeeId,
+                booking.BlockedStart,
+                booking.BlockedEnd,
+                booking.CreatedAt), booking.CreatedAt);
 
             try
             {
@@ -165,6 +176,26 @@ public sealed class AppointmentRepository(SchedulyAppointmentDbContext db, IBook
         foreach (var change in booking.Uncommitted)
         {
             db.History.Add(AppointmentMapper.ToHistory(booking.Id, booking.BusinessId, change));
+            if (change.Status == AppointmentStatus.Cancelled)
+            {
+                OutboxWriter.Add(db, new AppointmentCancelled(
+                    Guid.Empty,
+                    booking.BusinessId,
+                    booking.Id,
+                    booking.EmployeeId,
+                    change.ChangedAt), change.ChangedAt);
+            }
+            else if (change.PreviousVisitStart is not null)
+            {
+                OutboxWriter.Add(db, new AppointmentRescheduled(
+                    Guid.Empty,
+                    booking.BusinessId,
+                    booking.Id,
+                    booking.EmployeeId,
+                    booking.BlockedStart,
+                    booking.BlockedEnd,
+                    change.ChangedAt), change.ChangedAt);
+            }
         }
 
         try

@@ -15,7 +15,7 @@ public sealed class ServiceCommandValidator : AbstractValidator<ServiceCommand>
     }
 }
 
-public sealed class CreateService(IValidator<ServiceCommand> validator, IServiceRepository services, ITenantContext tenant)
+public sealed class CreateService(IValidator<ServiceCommand> validator, IServiceRepository services, ICatalogChangeLog changes, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result<ServiceResponse>> ExecuteAsync(ServiceCommand command, CancellationToken cancellationToken)
     {
@@ -52,13 +52,14 @@ public sealed class CreateService(IValidator<ServiceCommand> validator, IService
             return Result<ServiceResponse>.Fail(FailureCodes.Validation, error);
         }
 
+        changes.ServiceChanged(service, time.GetUtcNow());
         await services.AddAsync(service, cancellationToken);
         await services.SaveChangesAsync(cancellationToken);
         return Result<ServiceResponse>.Success(ServiceMapper.ToResponse(service));
     }
 }
 
-public sealed class UpdateService(IValidator<ServiceCommand> validator, IServiceRepository services, ITenantContext tenant)
+public sealed class UpdateService(IValidator<ServiceCommand> validator, IServiceRepository services, ICatalogChangeLog changes, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result<ServiceResponse>> ExecuteAsync(Guid serviceId, ServiceCommand command, CancellationToken cancellationToken)
     {
@@ -98,6 +99,7 @@ public sealed class UpdateService(IValidator<ServiceCommand> validator, IService
             return Result<ServiceResponse>.Fail(FailureCodes.Validation, error);
         }
 
+        changes.ServiceChanged(service, time.GetUtcNow());
         await services.SaveChangesAsync(cancellationToken);
         return Result<ServiceResponse>.Success(ServiceMapper.ToResponse(service));
     }
@@ -139,7 +141,7 @@ public sealed class GetService(IServiceRepository services, ITenantContext tenan
     }
 }
 
-public sealed class AssignEmployee(IServiceRepository services, IEmployeeDirectory employees, ITenantContext tenant)
+public sealed class AssignEmployee(IServiceRepository services, ICatalogChangeLog changes, IEmployeeDirectory employees, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result<ServiceResponse>> ExecuteAsync(Guid serviceId, Guid employeeId, CancellationToken cancellationToken)
     {
@@ -174,12 +176,13 @@ public sealed class AssignEmployee(IServiceRepository services, IEmployeeDirecto
             return Result<ServiceResponse>.Fail(FailureCodes.Validation, error);
         }
 
+        changes.AssignmentsChanged(service, time.GetUtcNow());
         await services.SaveChangesAsync(cancellationToken);
         return Result<ServiceResponse>.Success(ServiceMapper.ToResponse(service));
     }
 }
 
-public sealed class UnassignEmployee(IServiceRepository services, ITenantContext tenant)
+public sealed class UnassignEmployee(IServiceRepository services, ICatalogChangeLog changes, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result<ServiceResponse>> ExecuteAsync(Guid serviceId, Guid employeeId, CancellationToken cancellationToken)
     {
@@ -195,12 +198,13 @@ public sealed class UnassignEmployee(IServiceRepository services, ITenantContext
         }
 
         service.Unassign(employeeId);
+        changes.AssignmentsChanged(service, time.GetUtcNow());
         await services.SaveChangesAsync(cancellationToken);
         return Result<ServiceResponse>.Success(ServiceMapper.ToResponse(service));
     }
 }
 
-public sealed class RemoveEmployeeAssignments(IServiceRepository services, ITenantContext tenant)
+public sealed class RemoveEmployeeAssignments(IServiceRepository services, ICatalogChangeLog changes, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result> ExecuteAsync(Guid businessId, Guid employeeId, CancellationToken cancellationToken)
     {
@@ -215,6 +219,7 @@ public sealed class RemoveEmployeeAssignments(IServiceRepository services, ITena
             if (service.BusinessId == businessId)
             {
                 service.Unassign(employeeId);
+                changes.AssignmentsChanged(service, time.GetUtcNow());
             }
         }
 

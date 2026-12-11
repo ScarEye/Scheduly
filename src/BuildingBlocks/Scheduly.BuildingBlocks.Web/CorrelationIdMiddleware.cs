@@ -1,3 +1,4 @@
+using Scheduly.BuildingBlocks.Messaging;
 using Serilog.Context;
 
 namespace Scheduly.BuildingBlocks.Web;
@@ -17,10 +18,18 @@ public sealed class CorrelationIdMiddleware(RequestDelegate next)
         context.Request.Headers[HeaderName] = correlationId;
         context.Response.Headers[HeaderName] = correlationId;
         context.TraceIdentifier = correlationId;
+        Correlation.Set(correlationId);
 
-        using (LogContext.PushProperty("CorrelationId", correlationId))
+        try
         {
-            await next(context).ConfigureAwait(false);
+            using (LogContext.PushProperty("CorrelationId", correlationId))
+            {
+                await next(context).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            Correlation.Set(null);
         }
     }
 }

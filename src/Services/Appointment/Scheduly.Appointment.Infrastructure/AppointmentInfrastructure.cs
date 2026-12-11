@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Scheduly.Appointment.Application;
+using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Appointment.Infrastructure.Clients;
 using Scheduly.Appointment.Infrastructure.Persistence;
 
@@ -26,6 +27,7 @@ public static class AppointmentInfrastructure
         services.AddHttpClient("availability", (_, client) => Configure(client, configuration["Availability:BaseUrl"], "Availability:BaseUrl"));
         services.AddSingleton<IInternalTokens, InternalTokens>();
         services.AddScoped<IBookingFacts, HttpBookingFacts>();
+        services.AddOutboxDispatcher(configuration);
         return services;
     }
 

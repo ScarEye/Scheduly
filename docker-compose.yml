@@ -35,6 +35,11 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   mailpit:
     image: axllent/mailpit:v1.27
@@ -138,6 +143,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_business;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+      ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
       Identity__BaseUrl: http://identity:8080
     entrypoint: ["dotnet", "Scheduly.Business.Api.dll"]
     ports:
@@ -146,6 +152,8 @@ services:
       postgres:
         condition: service_healthy
       identity:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck: *http-ready
 
@@ -159,6 +167,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_employee;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+      ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
       Identity__BaseUrl: http://identity:8080
       Catalog__BaseUrl: http://catalog:8080
     entrypoint: ["dotnet", "Scheduly.Employee.Api.dll"]
@@ -168,6 +177,8 @@ services:
       postgres:
         condition: service_healthy
       identity:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck: *http-ready
 
@@ -181,6 +192,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_catalog;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+      ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
       Identity__BaseUrl: http://identity:8080
       Employee__BaseUrl: http://employee:8080
     entrypoint: ["dotnet", "Scheduly.Catalog.Api.dll"]
@@ -190,6 +202,8 @@ services:
       postgres:
         condition: service_healthy
       identity:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck: *http-ready
 
@@ -203,6 +217,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_availability;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+      ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
     entrypoint: ["dotnet", "Scheduly.Availability.Api.dll"]
     ports:
       - "8086:8080"
@@ -219,6 +234,8 @@ services:
         condition: service_healthy
       appointment:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     healthcheck: *http-ready
 
   appointment:
@@ -231,11 +248,14 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_appointment;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+      ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
     entrypoint: ["dotnet", "Scheduly.Appointment.Api.dll"]
     ports:
       - "8087:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck: *http-ready
 
