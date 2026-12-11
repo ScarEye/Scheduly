@@ -42,36 +42,55 @@ public sealed class IdentityController(
     public async Task<IActionResult> Login([FromBody] LoginCommand command, CancellationToken cancellationToken)
     {
         var result = await login.ExecuteAsync(command, ApiResults.ClientKey(HttpContext), cancellationToken);
-        return ApiResults.From(this, result, session => Ok(TokenResponse.From(session)));
+        return ApiResults.From(this, result, session => Session(session));
     }
 
     [HttpPost("refresh")]
-    public async Task<IActionResult> Refresh([FromBody] TokenRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Refresh([FromBody] TokenRequest? request, CancellationToken cancellationToken)
     {
-        var result = await refreshSession.ExecuteAsync(request.RefreshToken, cancellationToken);
-        return ApiResults.From(this, result, session => Ok(TokenResponse.From(session)));
+        var refreshToken = RefreshToken(request?.RefreshToken);
+        if (refreshToken is null)
+        {
+            RefreshCookies.Clear(HttpContext);
+            return Unauthorized();
+        }
+
+        var result = await refreshSession.ExecuteAsync(refreshToken, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            RefreshCookies.Clear(HttpContext);
+        }
+
+        return ApiResults.From(this, result, session => Session(session));
     }
 
     [HttpPost("logout")]
-    public async Task<IActionResult> Logout([FromBody] TokenRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Logout([FromBody] TokenRequest? request, CancellationToken cancellationToken)
     {
-        var result = await logout.ExecuteAsync(request.RefreshToken, cancellationToken);
+        var result = await logout.ExecuteAsync(RefreshToken(request?.RefreshToken), cancellationToken);
+        RefreshCookies.Clear(HttpContext);
         return ApiResults.From(this, result, NoContent());
     }
 
     [Authorize]
     [HttpPost("switch-membership")]
-    public async Task<IActionResult> Switch([FromBody] SwitchRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Switch([FromBody] SwitchRequest? request, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirst("sub")?.Value, out var userId))
         {
             return Unauthorized();
         }
 
+        var refreshToken = RefreshToken(request?.RefreshToken);
+        if (refreshToken is null)
+        {
+            return Unauthorized();
+        }
+
         var result = await switchMembership.ExecuteAsync(
-            new SwitchMembershipCommand(userId, request.RefreshToken, request.MembershipId),
+            new SwitchMembershipCommand(userId, refreshToken, request?.MembershipId),
             cancellationToken);
-        return ApiResults.From(this, result, session => Ok(TokenResponse.From(session)));
+        return ApiResults.From(this, result, session => Session(session));
     }
 
     [HttpPost("forgot-password")]
@@ -95,9 +114,9 @@ public sealed class IdentityController(
         return ApiResults.From(this, result, NoContent());
     }
 
-    public sealed record TokenRequest(string RefreshToken);
+    public sealed record TokenRequest(string? RefreshToken);
 
-    public sealed record SwitchRequest(string RefreshToken, Guid? MembershipId);
+    public sealed record SwitchRequest(string? RefreshToken, Guid? MembershipId);
 
     public sealed record EmailRequest(string Email);
 
@@ -105,6 +124,15 @@ public sealed class IdentityController(
     {
         public static TokenResponse From(AuthSession session) => new(session.AccessToken, session.RefreshToken, session.ExpiresIn, "Bearer");
     }
+
+    private IActionResult Session(AuthSession session)
+    {
+        RefreshCookies.Write(HttpContext, session.RefreshToken);
+        return Ok(TokenResponse.From(session));
+    }
+
+    private string? RefreshToken(string? bodyToken) =>
+        string.IsNullOrWhiteSpace(bodyToken) ? RefreshCookies.Read(HttpContext) : bodyToken.Trim();
 }
 
 [ApiController]

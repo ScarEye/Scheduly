@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -49,6 +50,33 @@ public sealed class IdentityFlowTests(IdentityInfra infra)
 
         var familyRevoked = await client.PostAsJsonAsync("/api/identity/refresh", new { refreshToken = second.RefreshToken });
         Assert.Equal(HttpStatusCode.Unauthorized, familyRevoked.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_sets_an_http_only_refresh_cookie_that_can_refresh_the_session()
+    {
+        using var client = infra.Factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        var email = $"cookie-{Guid.NewGuid():N}@example.com";
+        const string password = "ChangeMe123!";
+        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync("/api/identity/register", new { email, password })).StatusCode);
+        var token = await ReadTokenAsync(email, "Verify");
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/api/identity/verify-email", new { email, token })).StatusCode);
+
+        var login = await client.PostAsJsonAsync("/api/identity/login", new { email, password });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var setCookie = login.Headers.TryGetValues("Set-Cookie", out var values) ? string.Join(";", values) : string.Empty;
+        Assert.Contains("scheduly_refresh=", setCookie, StringComparison.Ordinal);
+        Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
+        var cookie = setCookie.Split(';')[0];
+
+        using var refresh = new HttpRequestMessage(HttpMethod.Post, "/api/identity/refresh");
+        refresh.Content = JsonContent.Create(new { });
+        refresh.Headers.TryAddWithoutValidation("Cookie", cookie);
+        var refreshed = await client.SendAsync(refresh);
+        Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
+        var session = await refreshed.Content.ReadFromJsonAsync<TokenResponse>(Json);
+        Assert.NotNull(session);
+        Assert.False(string.IsNullOrWhiteSpace(session.AccessToken));
     }
 
     [Fact]

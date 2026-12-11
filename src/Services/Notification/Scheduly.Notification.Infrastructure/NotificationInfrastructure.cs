@@ -25,7 +25,7 @@ public static class NotificationInfrastructure
         services.AddScoped<INotificationLog, NotificationLog>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(new NotificationMailSettings(
-            configuration["Notifications:PublicBaseUrl"] ?? "http://localhost:8080/api/public/appointments",
+            configuration["Notifications:PublicBaseUrl"] ?? "http://localhost:5173/manage",
             DeliveryRetry.Budget));
         services.AddSingleton<IOutboundMail, SmtpOutboundMail>();
         services.AddSingleton<IAppointmentMailSender, AppointmentSmtpMail>();

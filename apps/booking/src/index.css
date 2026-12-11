@@ -1,0 +1,22 @@
+:root {
+  color: #1c1915;
+  background: #f3efe6;
+  font-family: "Segoe UI", "Avenir Next", sans-serif;
+  line-height: 1.45;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+button, input, select, textarea { font: inherit; }
+
+button { cursor: pointer; }
+
+a { color: #0f5c56; }
+
+.solo {
+  max-width: 28rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}

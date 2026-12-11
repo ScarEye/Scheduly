@@ -1,0 +1,12 @@
+.page { max-width: 32rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+.card { background: #fffdf8; border: 1px solid #e6dccb; border-radius: 14px; padding: 1rem; margin-bottom: 1rem; }
+.muted { color: #5c564c; }
+.error { background: #f8e8e4; color: #7a2e24; border-radius: 12px; padding: 0.75rem 0.9rem; }
+.primary, .danger, .quiet { border-radius: 12px; padding: 0.75rem 1rem; margin-right: 0.5rem; margin-top: 0.5rem; }
+.primary { background: #0f5c56; color: white; border: 0; }
+.danger { background: #7a2e24; color: white; border: 0; }
+.quiet { background: transparent; color: #0f5c56; border: 0; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+.slot { border: 1px solid #e6dccb; background: #fffdf8; border-radius: 12px; padding: 0.7rem; }
+label span { display: block; margin-bottom: 0.25rem; }
+input { width: 100%; border: 1px solid #d9cdb8; border-radius: 10px; padding: 0.7rem; }
