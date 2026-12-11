@@ -2,4 +2,7 @@
   <PropertyGroup>
     <RootNamespace>Scheduly.Appointment.Domain</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Scheduly.Appointment.Infrastructure" />
+  </ItemGroup>
 </Project>

@@ -83,7 +83,15 @@ public sealed record BusinessResponse(
 
 public sealed record AdminBusinessResponse(Guid Id, string Name, string Slug, string Status, string TimeZoneId);
 
-public sealed record PublicBusinessResponse(Guid BusinessId, string Slug, bool AcceptsBookings);
+public sealed record PublicBusinessResponse(
+    Guid BusinessId,
+    string Slug,
+    bool AcceptsBookings,
+    string Name,
+    string Status,
+    string TimeZoneId,
+    string? Description,
+    PolicyResponse Policy);
 
 public sealed record BookingContextResponse(
     Guid BusinessId,

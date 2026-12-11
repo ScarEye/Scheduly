@@ -4,16 +4,19 @@ namespace Scheduly.BookingBff;
 
 [ApiController]
 [Route("api/public")]
-public sealed class PublicBookingController(PublicAvailability availability) : ControllerBase
+public sealed class PublicBookingController(PublicAvailability availability, PublicBooking booking) : ControllerBase
 {
     [HttpGet("businesses/{slug}")]
-    public IActionResult GetBusiness(string slug) => NotReady();
+    public Task<IActionResult> GetBusiness(string slug, CancellationToken cancellationToken) =>
+        WriteAsync(booking.GetBusinessAsync(slug, cancellationToken));
 
     [HttpGet("businesses/{slug}/services")]
-    public IActionResult GetServices(string slug) => NotReady();
+    public Task<IActionResult> GetServices(string slug, CancellationToken cancellationToken) =>
+        WriteAsync(booking.GetServicesAsync(slug, cancellationToken));
 
     [HttpGet("businesses/{slug}/employees")]
-    public IActionResult GetEmployees(string slug) => NotReady();
+    public Task<IActionResult> GetEmployees(string slug, CancellationToken cancellationToken) =>
+        WriteAsync(booking.GetEmployeesAsync(slug, cancellationToken));
 
     [HttpGet("businesses/{slug}/availability")]
     public async Task<IActionResult> GetAvailability(
@@ -25,7 +28,45 @@ public sealed class PublicBookingController(PublicAvailability availability) : C
         CancellationToken cancellationToken)
     {
         var result = await availability.GetAsync(slug, serviceId, date, employeeId, durationMinutes, cancellationToken);
-        if (!result.Ok)
+        return Write(result);
+    }
+
+    [HttpPost("businesses/{slug}/appointments")]
+    public async Task<IActionResult> CreateAppointment(string slug, CancellationToken cancellationToken)
+    {
+        var key = Request.Headers["Idempotency-Key"].ToString().Trim();
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return Problem(detail: "Idempotency-Key is required.", statusCode: StatusCodes.Status400BadRequest, title: "validation");
+        }
+
+        using var reader = new StreamReader(Request.Body);
+        var body = await reader.ReadToEndAsync(cancellationToken);
+        var ip = ClientIp();
+        return Write(await booking.CreateAsync(slug, ip, key, body, cancellationToken));
+    }
+
+    [HttpGet("appointments/{token}")]
+    public Task<IActionResult> GetAppointment(string token, CancellationToken cancellationToken) =>
+        WriteAsync(booking.GetAppointmentAsync(token, cancellationToken));
+
+    [HttpPost("appointments/{token}/cancel")]
+    public Task<IActionResult> Cancel(string token, CancellationToken cancellationToken) =>
+        WriteAsync(booking.CancelAsync(token, cancellationToken));
+
+    [HttpPost("appointments/{token}/reschedule")]
+    public async Task<IActionResult> Reschedule(string token, CancellationToken cancellationToken)
+    {
+        using var reader = new StreamReader(Request.Body);
+        var body = await reader.ReadToEndAsync(cancellationToken);
+        return Write(await booking.RescheduleAsync(token, body, cancellationToken));
+    }
+
+    private async Task<IActionResult> WriteAsync(Task<ProxyResult> call) => Write(await call);
+
+    private IActionResult Write(ProxyResult result)
+    {
+        if (!result.Ok && string.IsNullOrEmpty(result.Body))
         {
             return Problem(detail: result.Error, statusCode: result.StatusCode, title: result.StatusCode == StatusCodes.Status404NotFound ? "not_found" : "dependency");
         }
@@ -38,21 +79,18 @@ public sealed class PublicBookingController(PublicAvailability availability) : C
         };
     }
 
-    [HttpPost("businesses/{slug}/appointments")]
-    public IActionResult CreateAppointment(string slug) => NotReady();
+    private string ClientIp()
+    {
+        var forwarded = Request.Headers["X-Forwarded-For"].ToString();
+        if (!string.IsNullOrWhiteSpace(forwarded))
+        {
+            var first = forwarded.Split(',')[0].Trim();
+            if (first.Length > 0)
+            {
+                return first;
+            }
+        }
 
-    [HttpGet("appointments/{token}")]
-    public IActionResult GetAppointment(string token) => NotReady();
-
-    [HttpPost("appointments/{token}/cancel")]
-    public IActionResult Cancel(string token) => NotReady();
-
-    [HttpPost("appointments/{token}/reschedule")]
-    public IActionResult Reschedule(string token) => NotReady();
-
-    private ObjectResult NotReady() =>
-        Problem(
-            title: "Not implemented",
-            detail: "Public booking is not available yet.",
-            statusCode: StatusCodes.Status501NotImplemented);
+        return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    }
 }

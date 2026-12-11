@@ -63,9 +63,19 @@ public sealed class CatalogController(
 [Route("internal/businesses/{businessId:guid}")]
 public sealed class InternalCatalogController(
     HttpTenantContext tenant,
+    ListServices listServices,
     GetServiceInternal getServiceInternal,
     RemoveEmployeeAssignments removeEmployeeAssignments) : ControllerBase
 {
+    [Authorize(AuthenticationSchemes = SchedulyAuthentication.InternalScheme, Policy = "CatalogServiceRead")]
+    [HttpGet("services")]
+    public async Task<IActionResult> List(Guid businessId, CancellationToken cancellationToken)
+    {
+        tenant.UseBusiness(businessId);
+        var result = await listServices.ExecuteAsync(cancellationToken);
+        return ApiResults.From(this, result, Ok);
+    }
+
     [Authorize(AuthenticationSchemes = SchedulyAuthentication.InternalScheme, Policy = "CatalogServiceRead")]
     [HttpGet("services/{serviceId:guid}")]
     public async Task<IActionResult> Get(Guid businessId, Guid serviceId, CancellationToken cancellationToken)

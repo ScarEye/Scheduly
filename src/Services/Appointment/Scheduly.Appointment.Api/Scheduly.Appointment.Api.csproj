@@ -3,6 +3,12 @@
     <RootNamespace>Scheduly.Appointment.Api</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Scheduly.Appointment.Application\Scheduly.Appointment.Application.csproj" />
     <ProjectReference Include="..\Scheduly.Appointment.Infrastructure\Scheduly.Appointment.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Scheduly.BuildingBlocks.Web\Scheduly.BuildingBlocks.Web.csproj" />

@@ -8,6 +8,7 @@ using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.IdentityModel.Tokens;
+using Testcontainers.PostgreSql;
 
 namespace Scheduly.Availability.IntegrationTests;
 
@@ -38,12 +39,31 @@ public sealed class BlockedRangesTests(BlockedRangeFactory factory) : IClassFixt
     }
 }
 
-public sealed class BlockedRangeFactory : WebApplicationFactory<appointment::Program>
+public sealed class BlockedRangeFactory : WebApplicationFactory<appointment::Program>, IAsyncLifetime
 {
+    private PostgreSqlContainer? _postgres;
+    private string _connection = "Host=localhost;Port=1;Database=scheduly_appointment;Username=scheduly;Password=scheduly_dev_password";
+
+    public async Task InitializeAsync()
+    {
+        _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+        await _postgres.StartAsync();
+        _connection = _postgres.GetConnectionString();
+    }
+
+    public new async Task DisposeAsync()
+    {
+        await base.DisposeAsync();
+        if (_postgres is not null)
+        {
+            await _postgres.DisposeAsync();
+        }
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting(WebHostDefaults.EnvironmentKey, "Testing");
-        builder.UseSetting("ConnectionStrings:Database", "Host=localhost;Port=1;Database=scheduly_appointment;Username=scheduly;Password=scheduly_dev_password");
+        builder.UseSetting("ConnectionStrings:Database", _connection);
         builder.UseSetting("Jwt:Issuer", "scheduly-identity");
         builder.UseSetting("Jwt:Audience", "scheduly-api");
         builder.UseSetting("Jwt:InternalAudience", "scheduly-internal");
