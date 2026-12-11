@@ -5,4 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\Scheduly.BuildingBlocks.Web\Scheduly.BuildingBlocks.Web.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
 </Project>

@@ -368,6 +368,15 @@ public sealed class GetBusinessBySlug(IBusinessRepository businesses)
             return Result<PublicBusinessResponse>.Fail(FailureCodes.NotFound, "Business was not found.");
         }
 
-        return Result<PublicBusinessResponse>.Success(new PublicBusinessResponse(profile.Id, profile.Slug, profile.AcceptsBookings));
+        var response = BusinessMapping.ToResponse(profile);
+        return Result<PublicBusinessResponse>.Success(new PublicBusinessResponse(
+            response.Id,
+            response.Slug,
+            profile.AcceptsBookings,
+            response.Name,
+            response.Status,
+            response.TimeZoneId,
+            response.Description,
+            response.Policy));
     }
 }
