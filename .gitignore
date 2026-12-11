@@ -35,5 +35,5 @@ Thumbs.db
 # Plans and docs stay local and are not pushed.
 # The README and the deployment guide are part of the repository a clone follows.
 *.md
-!README.md
-!docs/deployment/azure.md
+!/README.md
+!/docs/deployment/azure.md
