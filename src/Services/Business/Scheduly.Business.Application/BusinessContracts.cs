@@ -52,7 +52,8 @@ public sealed record PolicyCommand(
     int MaximumAdvanceDays,
     int SlotGridMinutes,
     int CancelCutoffHours,
-    int RescheduleCutoffHours);
+    int RescheduleCutoffHours,
+    int? ReminderLeadMinutes = null);
 
 public sealed record HoursResponse(DayOfWeek Day, TimeOnly Open, TimeOnly Close);
 
@@ -61,7 +62,8 @@ public sealed record PolicyResponse(
     int MaximumAdvanceDays,
     int SlotGridMinutes,
     int CancelCutoffHours,
-    int RescheduleCutoffHours);
+    int RescheduleCutoffHours,
+    int ReminderLeadMinutes);
 
 public sealed record AddressResponse(string Line1, string? Line2, string City, string? Region, string? PostalCode, string Country);
 
@@ -99,7 +101,9 @@ public sealed record BookingContextResponse(
     string Status,
     bool AcceptsBookings,
     PolicyResponse Policy,
-    IReadOnlyList<HoursResponse> Hours);
+    IReadOnlyList<HoursResponse> Hours,
+    string Name,
+    string? ContactEmail);
 
 public sealed record SlugAvailabilityResponse(string Slug, bool Available);
 
@@ -123,7 +127,8 @@ public static class BusinessMapping
             profile.Policy.MaximumAdvanceDays,
             profile.Policy.SlotGridMinutes,
             profile.Policy.CancelCutoffHours,
-            profile.Policy.RescheduleCutoffHours),
+            profile.Policy.RescheduleCutoffHours,
+            profile.Policy.ReminderLeadMinutes),
         profile.Hours
             .OrderBy(hours => hours.Day)
             .Select(hours => new HoursResponse(hours.Day, hours.OpensAt, hours.ClosesAt))

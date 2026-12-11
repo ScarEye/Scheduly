@@ -269,12 +269,21 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Docker
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=scheduly_notification;Username=${POSTGRES_USER:-scheduly};Password=${POSTGRES_PASSWORD:-scheduly_dev_password}
+      ConnectionStrings__RabbitMQ: amqp://guest:guest@rabbitmq:5672/
+      Smtp__Host: mailpit
+      Smtp__Port: 1025
+      Smtp__From: scheduly@localhost
+      Notifications__PublicBaseUrl: http://localhost:8080/api/public/appointments
     entrypoint: ["dotnet", "Scheduly.Notification.Api.dll"]
     ports:
       - "8088:8080"
     depends_on:
       postgres:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
     healthcheck: *http-ready
 
 volumes:

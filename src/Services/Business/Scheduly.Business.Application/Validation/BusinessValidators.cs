@@ -29,5 +29,6 @@ public sealed class PolicyCommandValidator : AbstractValidator<PolicyCommand>
         RuleFor(command => command.SlotGridMinutes).GreaterThan(0);
         RuleFor(command => command.CancelCutoffHours).GreaterThanOrEqualTo(0);
         RuleFor(command => command.RescheduleCutoffHours).GreaterThanOrEqualTo(0);
+        RuleFor(command => command.ReminderLeadMinutes).GreaterThan(0).When(command => command.ReminderLeadMinutes is not null);
     }
 }

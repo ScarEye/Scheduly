@@ -7,9 +7,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Scheduly.Identity.Application\Scheduly.Identity.Application.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Scheduly.BuildingBlocks.Messaging\Scheduly.BuildingBlocks.Messaging.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="MailKit" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">

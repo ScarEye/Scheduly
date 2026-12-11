@@ -71,7 +71,8 @@ public sealed record BookingPolicyChanged(
     int MinimumNoticeMinutes,
     int MaximumAdvanceDays,
     int SlotGridMinutes,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    int ReminderLeadMinutes = 1440);
 
 public sealed record EmployeeDeactivated(Guid EventId, Guid BusinessId, Guid EmployeeId, DateTimeOffset OccurredAt);
 
@@ -119,6 +120,19 @@ public sealed record ServiceAssignmentChanged(
     IReadOnlyList<Guid> EmployeeIds,
     DateTimeOffset OccurredAt);
 
+public sealed record AppointmentNotice(
+    string GuestName,
+    string GuestEmail,
+    string BusinessName,
+    string? BusinessEmail,
+    string ServiceName,
+    string EmployeeName,
+    DateTimeOffset VisitStart,
+    DateTimeOffset VisitEnd,
+    string TimeZoneId,
+    int ReminderLeadMinutes,
+    string? ManagementToken);
+
 public sealed record AppointmentBooked(
     Guid EventId,
     Guid BusinessId,
@@ -126,14 +140,16 @@ public sealed record AppointmentBooked(
     Guid EmployeeId,
     DateTimeOffset BlockedStart,
     DateTimeOffset BlockedEnd,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    AppointmentNotice? Notice = null);
 
 public sealed record AppointmentCancelled(
     Guid EventId,
     Guid BusinessId,
     Guid AppointmentId,
     Guid EmployeeId,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    AppointmentNotice? Notice = null);
 
 public sealed record AppointmentRescheduled(
     Guid EventId,
@@ -142,4 +158,5 @@ public sealed record AppointmentRescheduled(
     Guid EmployeeId,
     DateTimeOffset BlockedStart,
     DateTimeOffset BlockedEnd,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt,
+    AppointmentNotice? Notice = null);

@@ -1,0 +1,3 @@
+{{businessName}} has a new booking.
+
+{{guestName}} booked {{serviceName}} with {{employeeName}} at {{when}}.

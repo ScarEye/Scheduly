@@ -117,9 +117,22 @@ namespace Scheduly.Appointment.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("buffer_before_minutes");
 
+                    b.Property<string>("BusinessContactEmail")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("business_contact_email");
+
                     b.Property<Guid>("BusinessId")
                         .HasColumnType("uuid")
                         .HasColumnName("business_id");
+
+                    b.Property<string>("BusinessName")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasDefaultValue("")
+                        .HasColumnName("business_name");
 
                     b.Property<int>("CancelCutoffHours")
                         .HasColumnType("integer")
@@ -212,6 +225,12 @@ namespace Scheduly.Appointment.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("price_mode");
+
+                    b.Property<int>("ReminderLeadMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1440)
+                        .HasColumnName("reminder_lead_minutes");
 
                     b.Property<int>("RescheduleCutoffHours")
                         .HasColumnType("integer")

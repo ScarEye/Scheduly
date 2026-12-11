@@ -17,6 +17,8 @@ public sealed class BookingPolicyDefaults
     public int CancelCutoffHours { get; set; } = BookingPolicy.DefaultCancelCutoffHours;
 
     public int RescheduleCutoffHours { get; set; } = BookingPolicy.DefaultRescheduleCutoffHours;
+
+    public int ReminderLeadMinutes { get; set; } = BookingPolicy.DefaultReminderLeadMinutes;
 }
 
 public sealed class CreateBusiness(
@@ -70,7 +72,8 @@ public sealed class CreateBusiness(
                 configured.MaximumAdvanceDays,
                 configured.SlotGridMinutes,
                 configured.CancelCutoffHours,
-                configured.RescheduleCutoffHours);
+                configured.RescheduleCutoffHours,
+                configured.ReminderLeadMinutes);
         }
         catch (ArgumentException exception)
         {
@@ -263,13 +266,15 @@ public sealed class ReplacePolicy(
             return Result<BusinessResponse>.Fail(FailureCodes.NotFound, "No business is selected.");
         }
 
+        var reminderLead = command.ReminderLeadMinutes ?? BookingPolicy.DefaultReminderLeadMinutes;
         profile.ReplacePolicy(
             BookingPolicy.Create(
                 command.MinimumNoticeMinutes,
                 command.MaximumAdvanceDays,
                 command.SlotGridMinutes,
                 command.CancelCutoffHours,
-                command.RescheduleCutoffHours),
+                command.RescheduleCutoffHours,
+                reminderLead),
             time.GetUtcNow());
         changes.PolicyChanged(profile, time.GetUtcNow());
         await businesses.SaveChangesAsync(cancellationToken);
@@ -363,7 +368,9 @@ public sealed class GetBookingContext(IBusinessRepository businesses)
             response.Status,
             profile.AcceptsBookings,
             response.Policy,
-            response.Hours));
+            response.Hours,
+            response.Name,
+            response.ContactEmail));
     }
 }
 

@@ -14,7 +14,10 @@ public sealed record BusinessSnapshot(
     int MaximumAdvanceDays,
     int SlotGridMinutes,
     int CancelCutoffHours,
-    int RescheduleCutoffHours);
+    int RescheduleCutoffHours,
+    string Name = "",
+    string? ContactEmail = null,
+    int ReminderLeadMinutes = 1440);
 
 public sealed record ServiceSnapshot(
     Guid ServiceId,

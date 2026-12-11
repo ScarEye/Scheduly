@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Identity.Application.Accounts;
 using Scheduly.Identity.Application.Internal;
 using Scheduly.Identity.Application.Invitations;
@@ -74,6 +75,7 @@ public static class IdentityInfrastructure
         });
         services.AddSingleton<IAccessTokens, JwtAccessTokens>();
         services.AddSingleton<IInternalClients, ConfigurationInternalClients>();
+        services.AddSingleton<IOutboundMail, SmtpOutboundMail>();
         services.AddSingleton<IAccountMail, SmtpAccountMail>();
         services.AddSingleton<IConnectionMultiplexer>(_ =>
         {

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Scheduly.Appointment.Application;
 using Scheduly.Appointment.Domain;
 using Scheduly.Appointment.Infrastructure.Persistence;
+using Scheduly.BuildingBlocks.Messaging;
 
 namespace Scheduly.Appointment.IntegrationTests;
 
@@ -192,6 +193,25 @@ public sealed class AppointmentFlowTests(AppointmentInfra infra) : IClassFixture
             Json);
         Assert.NotNull(free);
         Assert.Empty(free);
+    }
+
+    [Fact]
+    public async Task Booking_stays_confirmed_when_notification_is_down()
+    {
+        await ResetAsync();
+        using var client = Client(owner: true);
+        var created = await PostStaffAsync(client, Visit, "mail-independent", "ada@example.com");
+        var body = await created.Content.ReadFromJsonAsync<AppointmentView>(Json);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.False(string.IsNullOrWhiteSpace(body?.ManagementToken));
+
+        using var scope = infra.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<SchedulyAppointmentDbContext>();
+        var row = await db.Appointments.SingleAsync(item => item.Id == body!.Id);
+        Assert.Equal("confirmed", row.Status);
+        Assert.DoesNotContain(body.ManagementToken!, System.Text.Encoding.UTF8.GetString(row.TokenHash), StringComparison.Ordinal);
+        var payload = await db.Set<OutboxMessage>().Where(item => item.Type == "AppointmentBooked").Select(item => item.Payload).SingleAsync();
+        Assert.Contains(body.ManagementToken!, payload, StringComparison.Ordinal);
     }
 
     [Fact]

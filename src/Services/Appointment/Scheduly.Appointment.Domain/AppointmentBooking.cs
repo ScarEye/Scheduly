@@ -26,6 +26,7 @@ public sealed class AppointmentBooking
         PriceMode = string.Empty;
         Currency = string.Empty;
         TimeZoneId = string.Empty;
+        BusinessName = string.Empty;
         CustomerName = string.Empty;
         CustomerEmail = string.Empty;
         TokenHash = [];
@@ -92,6 +93,12 @@ public sealed class AppointmentBooking
     public int SlotGridMinutes { get; private set; }
 
     public string TimeZoneId { get; private set; }
+
+    public string BusinessName { get; private set; }
+
+    public string? BusinessContactEmail { get; private set; }
+
+    public int ReminderLeadMinutes { get; private set; }
 
     public BookingChannel Channel { get; private set; }
 
@@ -239,6 +246,8 @@ public sealed class AppointmentBooking
             MaximumAdvanceDays = maximumAdvanceDays,
             SlotGridMinutes = slotGridMinutes,
             TimeZoneId = timeZoneId.Trim(),
+            BusinessName = string.Empty,
+            ReminderLeadMinutes = DefaultReminderLeadMinutes,
             Channel = channel,
             OverrideActorId = overrideActorId,
             OverrideReason = string.IsNullOrWhiteSpace(overrideReason) ? null : overrideReason.Trim(),
@@ -248,6 +257,15 @@ public sealed class AppointmentBooking
         booking.PrepareForEmployee(employeeId, booking.EmployeeName);
         error = string.Empty;
         return true;
+    }
+
+    public const int DefaultReminderLeadMinutes = 24 * 60;
+
+    public void RememberNotice(string? businessName, string? contactEmail, int reminderLeadMinutes)
+    {
+        BusinessName = businessName?.Trim() ?? string.Empty;
+        BusinessContactEmail = string.IsNullOrWhiteSpace(contactEmail) ? null : contactEmail.Trim();
+        ReminderLeadMinutes = reminderLeadMinutes > 0 ? reminderLeadMinutes : DefaultReminderLeadMinutes;
     }
 
     public bool TryCancel(DateTimeOffset now, BookingChannel channel, Guid? actorId, out string error)
@@ -443,7 +461,10 @@ public sealed class AppointmentBooking
         Guid? overrideActorId,
         string? overrideReason,
         byte[] tokenHash,
-        DateTimeOffset createdAt) =>
+        DateTimeOffset createdAt,
+        string businessName,
+        string? businessContactEmail,
+        int reminderLeadMinutes) =>
         new()
         {
             Id = id,
@@ -477,6 +498,9 @@ public sealed class AppointmentBooking
             MaximumAdvanceDays = maximumAdvanceDays,
             SlotGridMinutes = slotGridMinutes,
             TimeZoneId = timeZoneId,
+            BusinessName = businessName,
+            BusinessContactEmail = businessContactEmail,
+            ReminderLeadMinutes = reminderLeadMinutes > 0 ? reminderLeadMinutes : DefaultReminderLeadMinutes,
             Channel = channel,
             OverrideActorId = overrideActorId,
             OverrideReason = overrideReason,

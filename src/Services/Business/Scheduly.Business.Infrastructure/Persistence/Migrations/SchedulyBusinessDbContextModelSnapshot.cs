@@ -234,6 +234,12 @@ namespace Scheduly.Business.Infrastructure.Persistence.Migrations
                                 .HasColumnType("integer")
                                 .HasColumnName("minimum_notice_minutes");
 
+                            b1.Property<int>("ReminderLeadMinutes")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer")
+                                .HasDefaultValue(1440)
+                                .HasColumnName("reminder_lead_minutes");
+
                             b1.Property<int>("RescheduleCutoffHours")
                                 .HasColumnType("integer")
                                 .HasColumnName("reschedule_cutoff_hours");

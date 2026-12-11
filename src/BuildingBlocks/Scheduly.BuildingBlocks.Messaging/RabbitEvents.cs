@@ -119,6 +119,15 @@ public static class MessagingServiceCollectionExtensions
 
 public sealed record ConsumerPlan(string Queue, IReadOnlyList<string> RoutingKeys);
 
+public static class IntegrationAttempt
+{
+    private static readonly AsyncLocal<int> Value = new();
+
+    public static int Current => Value.Value;
+
+    public static void Set(int completedAttempts) => Value.Value = completedAttempts;
+}
+
 public sealed class IntegrationConsumer<THandler>(
     Microsoft.Extensions.Configuration.IConfiguration configuration,
     IServiceScopeFactory scopes,
@@ -210,7 +219,16 @@ public sealed class IntegrationConsumer<THandler>(
             var envelope = EventJson.Read(delivery.Body);
             using var scope = scopes.CreateScope();
             var handler = scope.ServiceProvider.GetRequiredService<THandler>();
-            await handler.HandleAsync(envelope, cancellationToken);
+            IntegrationAttempt.Set(DeliveryRetry.ReadAttempt(delivery.BasicProperties.Headers));
+            try
+            {
+                await handler.HandleAsync(envelope, cancellationToken);
+            }
+            finally
+            {
+                IntegrationAttempt.Set(0);
+            }
+
             await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

@@ -42,7 +42,10 @@ public sealed class SchedulyBusinessDbContext : DbContext
                 .HasForeignKey(hours => hours.BusinessId)
                 .OnDelete(DeleteBehavior.ClientCascade);
             entity.Navigation(profile => profile.Hours).HasField("_hours").UsePropertyAccessMode(PropertyAccessMode.Field);
-            entity.OwnsOne(profile => profile.Policy);
+            entity.OwnsOne(profile => profile.Policy, policy =>
+            {
+                policy.Property(item => item.ReminderLeadMinutes).HasDefaultValue(BookingPolicy.DefaultReminderLeadMinutes);
+            });
         });
 
         OutboxModel.Configure(builder);

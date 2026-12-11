@@ -1,0 +1,3 @@
+A booking was cancelled at {{businessName}}.
+
+{{guestName}} will not attend {{serviceName}} with {{employeeName}} at {{when}}.

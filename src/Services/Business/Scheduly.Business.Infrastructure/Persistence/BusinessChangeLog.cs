@@ -40,7 +40,8 @@ public sealed class BusinessChangeLog(SchedulyBusinessDbContext db) : IBusinessC
             profile.Policy.MinimumNoticeMinutes,
             profile.Policy.MaximumAdvanceDays,
             profile.Policy.SlotGridMinutes,
-            occurredAt), occurredAt));
+            occurredAt,
+            profile.Policy.ReminderLeadMinutes), occurredAt));
     }
 
     public void StatusChanged(BusinessProfile profile, DateTimeOffset occurredAt)

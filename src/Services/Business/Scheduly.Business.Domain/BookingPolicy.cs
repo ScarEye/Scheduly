@@ -7,6 +7,7 @@ public sealed class BookingPolicy
     public const int DefaultSlotGridMinutes = 15;
     public const int DefaultCancelCutoffHours = 24;
     public const int DefaultRescheduleCutoffHours = 24;
+    public const int DefaultReminderLeadMinutes = 24 * 60;
 
     private BookingPolicy()
     {
@@ -22,19 +23,23 @@ public sealed class BookingPolicy
 
     public int RescheduleCutoffHours { get; private set; }
 
+    public int ReminderLeadMinutes { get; private set; }
+
     public static BookingPolicy Defaults() => Create(
         DefaultMinimumNoticeMinutes,
         DefaultMaximumAdvanceDays,
         DefaultSlotGridMinutes,
         DefaultCancelCutoffHours,
-        DefaultRescheduleCutoffHours);
+        DefaultRescheduleCutoffHours,
+        DefaultReminderLeadMinutes);
 
     public static BookingPolicy Create(
         int minimumNoticeMinutes,
         int maximumAdvanceDays,
         int slotGridMinutes,
         int cancelCutoffHours,
-        int rescheduleCutoffHours)
+        int rescheduleCutoffHours,
+        int reminderLeadMinutes = DefaultReminderLeadMinutes)
     {
         if (minimumNoticeMinutes <= 0 || maximumAdvanceDays <= 0 || slotGridMinutes <= 0)
         {
@@ -46,6 +51,7 @@ public sealed class BookingPolicy
             throw new ArgumentException("Cancellation and reschedule cutoffs cannot be negative.");
         }
 
+        var lead = reminderLeadMinutes > 0 ? reminderLeadMinutes : DefaultReminderLeadMinutes;
         return new BookingPolicy
         {
             MinimumNoticeMinutes = minimumNoticeMinutes,
@@ -53,6 +59,7 @@ public sealed class BookingPolicy
             SlotGridMinutes = slotGridMinutes,
             CancelCutoffHours = cancelCutoffHours,
             RescheduleCutoffHours = rescheduleCutoffHours,
+            ReminderLeadMinutes = lead,
         };
     }
 }
