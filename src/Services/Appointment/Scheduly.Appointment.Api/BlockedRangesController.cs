@@ -17,5 +17,14 @@ public sealed class BlockedRangesController(ListBlockedRanges blockedRanges) : C
         return ApiResults.From(this, result, windows => Ok(windows.Select(window => new BlockedRangeResponse(window.Start, window.End))));
     }
 
+    [HttpGet("snapshot")]
+    public async Task<IActionResult> Snapshot(Guid businessId, Guid employeeId, CancellationToken cancellationToken)
+    {
+        var result = await blockedRanges.SnapshotAsync(businessId, employeeId, cancellationToken);
+        return ApiResults.From(this, result, rows => Ok(rows.Select(row => new BlockSnapshotResponse(row.AppointmentId, row.Start, row.End))));
+    }
+
     public sealed record BlockedRangeResponse(DateTimeOffset Start, DateTimeOffset End);
+
+    public sealed record BlockSnapshotResponse(Guid AppointmentId, DateTimeOffset Start, DateTimeOffset End);
 }

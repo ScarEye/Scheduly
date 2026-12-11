@@ -231,6 +231,7 @@ public sealed class StaffFlowTests(StaffInfra infra)
         var active = await loaded.Content.ReadFromJsonAsync<EmployeeBody>(Json);
         Assert.NotNull(active);
         Assert.True(active!.Active);
+        Assert.True(await infra.ActivationPublishedAsync(active.Id));
         return active;
     }
 

@@ -106,7 +106,9 @@ public sealed class ProjectionStore(SchedulyAvailabilityDbContext db)
     {
         try
         {
-            var covered = await db.BlockStreams.AsNoTracking().AnyAsync(item => item.BusinessId == businessId && item.EmployeeId == employeeId, cancellationToken);
+            var covered = await db.BlockStreams.AsNoTracking().AnyAsync(
+                item => item.BusinessId == businessId && item.EmployeeId == employeeId && item.Copied,
+                cancellationToken);
             if (!covered)
             {
                 return null;

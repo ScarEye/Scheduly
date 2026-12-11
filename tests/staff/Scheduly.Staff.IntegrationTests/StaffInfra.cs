@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -88,6 +89,7 @@ public sealed class StaffInfra : IAsyncLifetime
 
     private PostgreSqlContainer? _postgres;
     private RedisContainer? _redis;
+    private EmployeeApiFactory? _employeeApi;
     private readonly List<IAsyncDisposable> _factories = [];
 
     public RecordingMail Mail { get; } = new();
@@ -117,6 +119,7 @@ public sealed class StaffInfra : IAsyncLifetime
         var connection = _postgres.GetConnectionString();
         var identity = new IdentityApiFactory(Database(connection, "scheduly_identity"), _redis.GetConnectionString(), Mail, hosts);
         var employee = new EmployeeApiFactory(Database(connection, "scheduly_employee"), hosts);
+        _employeeApi = employee;
         var catalog = new CatalogApiFactory(Database(connection, "scheduly_catalog"), hosts);
         _factories.Add(identity);
         _factories.Add(employee);
@@ -147,6 +150,20 @@ public sealed class StaffInfra : IAsyncLifetime
         {
             await _postgres.DisposeAsync();
         }
+    }
+
+    public async Task<bool> ActivationPublishedAsync(Guid employeeId)
+    {
+        await using var scope = _employeeApi!.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<employee::Scheduly.Employee.Infrastructure.Persistence.SchedulyEmployeeDbContext>();
+        var id = employeeId.ToString("D");
+        var rows = await db.Set<Scheduly.BuildingBlocks.Messaging.OutboxMessage>()
+            .Select(row => new { row.Type, row.Payload })
+            .ToListAsync();
+        return rows.Any(row =>
+            row.Type == "WorkingHoursChanged"
+            && row.Payload.Contains(id, StringComparison.Ordinal)
+            && row.Payload.Replace(" ", "", StringComparison.Ordinal).Contains("\"active\":true", StringComparison.Ordinal));
     }
 
     private static string Database(string connectionString, string database)

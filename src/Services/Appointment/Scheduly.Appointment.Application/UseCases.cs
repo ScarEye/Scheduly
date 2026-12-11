@@ -516,4 +516,15 @@ public sealed class ListBlockedRanges(IAppointmentRepository appointments)
         var rows = await appointments.BlockedRangesAsync(businessId, employeeId, from, to, cancellationToken);
         return Result<IReadOnlyList<BlockedWindow>>.Success(rows);
     }
+
+    public async Task<Result<IReadOnlyList<BlockSnapshot>>> SnapshotAsync(Guid businessId, Guid employeeId, CancellationToken cancellationToken)
+    {
+        if (businessId == Guid.Empty || employeeId == Guid.Empty)
+        {
+            return Result<IReadOnlyList<BlockSnapshot>>.Fail(FailureCodes.Validation, "A business and employee are required.");
+        }
+
+        var rows = await appointments.BlockSnapshotAsync(businessId, employeeId, cancellationToken);
+        return Result<IReadOnlyList<BlockSnapshot>>.Success(rows);
+    }
 }

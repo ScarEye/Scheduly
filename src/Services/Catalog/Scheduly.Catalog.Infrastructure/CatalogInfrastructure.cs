@@ -25,7 +25,7 @@ public static class CatalogInfrastructure
         services.AddScoped<IServiceRepository, ServiceRepository>();
         services.AddScoped<ICatalogChangeLog, CatalogChangeLog>();
         services.AddOutboxDispatcher(configuration);
-        services.AddIntegrationConsumer<EmployeeDeactivatedHandler>(configuration, "catalog.integration", [EventNames.EmployeeDeactivated]);
+        services.AddIntegrationConsumer<EmployeeDeactivatedHandler>(configuration, IntegrationQueues.Catalog, [EventNames.EmployeeDeactivated]);
         services.AddHttpClient("identity", (_, client) =>
         {
             var baseUrl = configuration["Identity:BaseUrl"];

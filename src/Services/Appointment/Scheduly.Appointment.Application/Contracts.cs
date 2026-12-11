@@ -166,9 +166,13 @@ public interface IAppointmentRepository
         DateTimeOffset from,
         DateTimeOffset to,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<BlockSnapshot>> BlockSnapshotAsync(Guid businessId, Guid employeeId, CancellationToken cancellationToken);
 }
 
 public readonly record struct BlockedWindow(DateTimeOffset Start, DateTimeOffset End);
+
+public readonly record struct BlockSnapshot(Guid AppointmentId, DateTimeOffset Start, DateTimeOffset End);
 
 public static class AppointmentViews
 {
