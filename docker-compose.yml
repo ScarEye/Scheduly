@@ -305,7 +305,7 @@ services:
     healthcheck: *http-ready
 
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.120.1
+    image: otel/opentelemetry-collector-contrib:0.120.0
     command: ["--config=/etc/otel/config.yaml"]
     volumes:
       - ./infrastructure/monitoring/otel-collector.yaml:/etc/otel/config.yaml:ro
