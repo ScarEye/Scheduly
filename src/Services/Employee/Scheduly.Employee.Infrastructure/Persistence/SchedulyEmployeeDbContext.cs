@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Employee.Application.Tenancy;
 using Scheduly.Employee.Domain;
 
@@ -49,6 +50,8 @@ public sealed class SchedulyEmployeeDbContext : DbContext
             entity.Navigation(employee => employee.Holidays).HasField("_holidays").UsePropertyAccessMode(PropertyAccessMode.Field);
             entity.Navigation(employee => employee.TimeOff).HasField("_timeOff").UsePropertyAccessMode(PropertyAccessMode.Field);
         });
+
+        OutboxModel.Configure(builder);
 
         builder.Entity<WeeklyHours>(entity =>
         {

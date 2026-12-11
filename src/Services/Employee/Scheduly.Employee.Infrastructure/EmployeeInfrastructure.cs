@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Employee.Application;
 using Scheduly.Employee.Infrastructure.Catalog;
 using Scheduly.Employee.Infrastructure.Identity;
@@ -20,6 +21,8 @@ public static class EmployeeInfrastructure
 
         services.AddDbContext<SchedulyEmployeeDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+        services.AddScoped<IEmployeeChangeLog, EmployeeChangeLog>();
+        services.AddOutboxDispatcher(configuration);
         services.AddHttpClient("identity", (_, client) => Configure(client, configuration["Identity:BaseUrl"], "Identity:BaseUrl"));
         services.AddHttpClient<IIdentityInvitations, IdentityInvitationClient>((_, client) => Configure(client, configuration["Identity:BaseUrl"], "Identity:BaseUrl"));
         services.AddHttpClient<ICatalogAssignments, CatalogAssignmentClient>((_, client) => Configure(client, configuration["Catalog:BaseUrl"], "Catalog:BaseUrl"));

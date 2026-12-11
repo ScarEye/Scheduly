@@ -133,7 +133,7 @@ public sealed class UpdateEmployee(IValidator<UpdateEmployeeCommand> validator, 
     }
 }
 
-public sealed class ReplaceSchedule(IEmployeeRepository employees, ITenantContext tenant)
+public sealed class ReplaceSchedule(IEmployeeRepository employees, IEmployeeChangeLog changes, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result<EmployeeResponse>> ExecuteAsync(Guid employeeId, ReplaceScheduleCommand command, CancellationToken cancellationToken)
     {
@@ -160,6 +160,7 @@ public sealed class ReplaceSchedule(IEmployeeRepository employees, ITenantContex
             return Result<EmployeeResponse>.Fail(FailureCodes.Validation, error);
         }
 
+        changes.ScheduleChanged(employee, time.GetUtcNow());
         await employees.SaveChangesAsync(cancellationToken);
         return Result<EmployeeResponse>.Success(EmployeeMapper.ToResponse(employee));
     }
@@ -178,7 +179,7 @@ public sealed class ReplaceSchedule(IEmployeeRepository employees, ITenantContex
     }
 }
 
-public sealed class AddTimeOff(IEmployeeRepository employees, ITenantContext tenant)
+public sealed class AddTimeOff(IEmployeeRepository employees, IEmployeeChangeLog changes, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result<EmployeeResponse>> ExecuteAsync(Guid employeeId, AddTimeOffCommand command, CancellationToken cancellationToken)
     {
@@ -198,12 +199,13 @@ public sealed class AddTimeOff(IEmployeeRepository employees, ITenantContext ten
             return Result<EmployeeResponse>.Fail(FailureCodes.Validation, error);
         }
 
+        changes.TimeOffChanged(employee, time.GetUtcNow());
         await employees.SaveChangesAsync(cancellationToken);
         return Result<EmployeeResponse>.Success(EmployeeMapper.ToResponse(employee));
     }
 }
 
-public sealed class RemoveTimeOff(IEmployeeRepository employees, ITenantContext tenant)
+public sealed class RemoveTimeOff(IEmployeeRepository employees, IEmployeeChangeLog changes, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result<EmployeeResponse>> ExecuteAsync(Guid employeeId, Guid timeOffId, CancellationToken cancellationToken)
     {
@@ -223,12 +225,13 @@ public sealed class RemoveTimeOff(IEmployeeRepository employees, ITenantContext 
             return Result<EmployeeResponse>.Fail(FailureCodes.NotFound, "Time off was not found.");
         }
 
+        changes.TimeOffChanged(employee, time.GetUtcNow());
         await employees.SaveChangesAsync(cancellationToken);
         return Result<EmployeeResponse>.Success(EmployeeMapper.ToResponse(employee));
     }
 }
 
-public sealed class DeactivateEmployee(IEmployeeRepository employees, ICatalogAssignments catalog, ITenantContext tenant)
+public sealed class DeactivateEmployee(IEmployeeRepository employees, IEmployeeChangeLog changes, ICatalogAssignments catalog, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result> ExecuteAsync(Guid employeeId, CancellationToken cancellationToken)
     {
@@ -250,6 +253,7 @@ public sealed class DeactivateEmployee(IEmployeeRepository employees, ICatalogAs
         }
 
         employee.Deactivate();
+        changes.Deactivated(employee, time.GetUtcNow());
         await employees.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

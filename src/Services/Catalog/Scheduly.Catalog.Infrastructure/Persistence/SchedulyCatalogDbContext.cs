@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Catalog.Application.Tenancy;
 using Scheduly.Catalog.Domain;
 
@@ -36,6 +37,9 @@ public sealed class SchedulyCatalogDbContext : DbContext
             entity.HasMany(service => service.Assignments).WithOne().HasForeignKey(assignment => assignment.ServiceId).OnDelete(DeleteBehavior.Cascade);
             entity.Navigation(service => service.Assignments).HasField("_assignments").UsePropertyAccessMode(PropertyAccessMode.Field);
         });
+
+        OutboxModel.Configure(builder);
+        InboxModel.Configure(builder);
 
         builder.Entity<ServiceAssignment>(entity =>
         {

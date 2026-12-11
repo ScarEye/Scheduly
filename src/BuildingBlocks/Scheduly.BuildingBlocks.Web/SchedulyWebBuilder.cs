@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Scheduly.BuildingBlocks.Messaging;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
@@ -34,6 +35,17 @@ public static class SchedulyWebBuilder
             }
 
             checks.AddNpgSql(connectionString, name: "database", tags: ["ready"]);
+        }
+
+        return builder;
+    }
+
+    public static WebApplicationBuilder AddSchedulyRabbitHealth(this WebApplicationBuilder builder)
+    {
+        var rabbit = builder.Configuration.GetConnectionString("RabbitMQ");
+        if (!string.IsNullOrWhiteSpace(rabbit))
+        {
+            builder.Services.AddHealthChecks().AddCheck("rabbitmq", new RabbitMqHealthCheck(rabbit), tags: ["ready"]);
         }
 
         return builder;

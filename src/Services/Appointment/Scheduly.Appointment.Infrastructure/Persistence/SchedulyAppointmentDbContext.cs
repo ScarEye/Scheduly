@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using NpgsqlTypes;
+using Scheduly.BuildingBlocks.Messaging;
 
 namespace Scheduly.Appointment.Infrastructure.Persistence;
 
@@ -133,6 +134,8 @@ public sealed class SchedulyAppointmentDbContext(DbContextOptions<SchedulyAppoin
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        OutboxModel.Configure(builder);
+
         builder.Entity<AppointmentRecord>(entity =>
         {
             entity.HasKey(row => row.Id);

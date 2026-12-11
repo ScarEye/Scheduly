@@ -22,6 +22,7 @@ public sealed class BookingPolicyDefaults
 public sealed class CreateBusiness(
     IValidator<BusinessCommand> validator,
     IBusinessRepository businesses,
+    IBusinessChangeLog changes,
     IIdentityDirectory identity,
     ITenantContext tenant,
     TimeProvider time,
@@ -105,6 +106,7 @@ public sealed class CreateBusiness(
             return Result<BusinessResponse>.Fail(FailureCodes.Validation, exception.Message);
         }
 
+        changes.Opened(profile, time.GetUtcNow());
         await businesses.AddAsync(profile, cancellationToken);
         await businesses.SaveChangesAsync(cancellationToken);
 
@@ -114,6 +116,7 @@ public sealed class CreateBusiness(
         }
         catch (Exception)
         {
+            changes.DiscardUnpublished();
             businesses.Remove(profile);
             await businesses.SaveChangesAsync(cancellationToken);
             return Result<BusinessResponse>.Fail(FailureCodes.Dependency, "The business could not be linked to the owner account.");
@@ -126,6 +129,7 @@ public sealed class CreateBusiness(
 public sealed class UpdateBusiness(
     IValidator<BusinessCommand> validator,
     IBusinessRepository businesses,
+    IBusinessChangeLog changes,
     ITenantContext tenant,
     TimeProvider time)
 {
@@ -153,6 +157,7 @@ public sealed class UpdateBusiness(
             return Result<BusinessResponse>.Fail(FailureCodes.Conflict, "Slug is already taken.");
         }
 
+        var previousZone = profile.Value.TimeZoneId;
         try
         {
             profile.Value.UpdateProfile(
@@ -177,6 +182,11 @@ public sealed class UpdateBusiness(
             return Result<BusinessResponse>.Fail(FailureCodes.Validation, exception.Message);
         }
 
+        if (!string.Equals(previousZone, profile.Value.TimeZoneId, StringComparison.Ordinal))
+        {
+            changes.HoursChanged(profile.Value, time.GetUtcNow());
+        }
+
         await businesses.SaveChangesAsync(cancellationToken);
         return Result<BusinessResponse>.Success(BusinessMapping.ToResponse(profile.Value));
     }
@@ -198,7 +208,7 @@ public sealed class UpdateBusiness(
     }
 }
 
-public sealed class ReplaceHours(IBusinessRepository businesses, ITenantContext tenant, TimeProvider time)
+public sealed class ReplaceHours(IBusinessRepository businesses, IBusinessChangeLog changes, ITenantContext tenant, TimeProvider time)
 {
     public async Task<Result<BusinessResponse>> ExecuteAsync(IReadOnlyList<HoursInput> hours, CancellationToken cancellationToken)
     {
@@ -221,6 +231,7 @@ public sealed class ReplaceHours(IBusinessRepository businesses, ITenantContext 
 
         profile.ReplaceHours(created);
         profile.Touch(time.GetUtcNow());
+        changes.HoursChanged(profile, time.GetUtcNow());
         await businesses.SaveChangesAsync(cancellationToken);
         return Result<BusinessResponse>.Success(BusinessMapping.ToResponse(profile));
     }
@@ -229,6 +240,7 @@ public sealed class ReplaceHours(IBusinessRepository businesses, ITenantContext 
 public sealed class ReplacePolicy(
     IValidator<PolicyCommand> validator,
     IBusinessRepository businesses,
+    IBusinessChangeLog changes,
     ITenantContext tenant,
     TimeProvider time)
 {
@@ -259,6 +271,7 @@ public sealed class ReplacePolicy(
                 command.CancelCutoffHours,
                 command.RescheduleCutoffHours),
             time.GetUtcNow());
+        changes.PolicyChanged(profile, time.GetUtcNow());
         await businesses.SaveChangesAsync(cancellationToken);
         return Result<BusinessResponse>.Success(BusinessMapping.ToResponse(profile));
     }
@@ -308,7 +321,7 @@ public sealed class ListBusinesses(IBusinessRepository businesses)
     }
 }
 
-public sealed class ChangeBusinessStatus(IBusinessRepository businesses, TimeProvider time)
+public sealed class ChangeBusinessStatus(IBusinessRepository businesses, IBusinessChangeLog changes, TimeProvider time)
 {
     public async Task<Result> ExecuteAsync(Guid businessId, bool active, CancellationToken cancellationToken)
     {
@@ -327,6 +340,7 @@ public sealed class ChangeBusinessStatus(IBusinessRepository businesses, TimePro
             profile.Suspend(time.GetUtcNow());
         }
 
+        changes.StatusChanged(profile, time.GetUtcNow());
         await businesses.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

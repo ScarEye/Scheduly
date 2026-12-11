@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Scheduly.BuildingBlocks.Messaging;
 using Scheduly.Business.Application;
 using Scheduly.Business.Infrastructure.Identity;
 using Scheduly.Business.Infrastructure.Persistence;
@@ -21,6 +22,8 @@ public static class BusinessInfrastructure
         services.AddSingleton(provider => provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<BookingPolicyDefaults>>().Value);
         services.AddDbContext<SchedulyBusinessDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IBusinessRepository, BusinessRepository>();
+        services.AddScoped<IBusinessChangeLog, BusinessChangeLog>();
+        services.AddOutboxDispatcher(configuration);
         services.AddHttpClient<IIdentityDirectory, IdentityDirectoryClient>((_, client) =>
         {
             var baseUrl = configuration["Identity:BaseUrl"];

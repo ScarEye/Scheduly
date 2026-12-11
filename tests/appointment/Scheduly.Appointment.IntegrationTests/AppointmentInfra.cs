@@ -179,8 +179,13 @@ public sealed class AppointmentApiFactory : WebApplicationFactory<Program>
     public const string SigningKey = "dev-only-scheduly-signing-key-32b!";
 
     private readonly string _database;
+    private readonly string? _rabbit;
 
-    public AppointmentApiFactory(string database) => _database = database;
+    public AppointmentApiFactory(string database, string? rabbit = null)
+    {
+        _database = database;
+        _rabbit = rabbit;
+    }
 
     public BookingWorld World { get; } = new();
 
@@ -188,6 +193,10 @@ public sealed class AppointmentApiFactory : WebApplicationFactory<Program>
     {
         builder.UseSetting(WebHostDefaults.EnvironmentKey, "Testing");
         builder.UseSetting("ConnectionStrings:Database", _database);
+        if (!string.IsNullOrWhiteSpace(_rabbit))
+        {
+            builder.UseSetting("ConnectionStrings:RabbitMQ", _rabbit);
+        }
         builder.UseSetting("Jwt:Issuer", "scheduly-identity");
         builder.UseSetting("Jwt:Audience", "scheduly-api");
         builder.UseSetting("Jwt:InternalAudience", "scheduly-internal");

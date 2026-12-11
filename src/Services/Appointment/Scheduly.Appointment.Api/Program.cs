@@ -4,6 +4,7 @@ using Scheduly.BuildingBlocks.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddSchedulyDefaults(usesDatabase: true);
+builder.AddSchedulyRabbitHealth();
 builder.Services.AddAppointmentApplication();
 builder.Services.AddAppointmentInfrastructure(builder.Configuration);
 builder.Services.AddSchedulyAuthentication(builder.Configuration);
