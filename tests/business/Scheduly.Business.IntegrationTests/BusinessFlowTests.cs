@@ -62,12 +62,28 @@ public sealed class BusinessFlowTests(BusinessInfra infra)
         update["businessId"] = businessA.Id;
         var updated = await client.PutAsJsonAsync("/api/businesses/current", update);
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/businesses/current/hours", new
+        {
+            hours = new[] { new { day = "Tuesday", open = "10:00:00", close = "16:00:00" } },
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/businesses/current/policies", new
+        {
+            minimumNoticeMinutes = 90,
+            maximumAdvanceDays = 30,
+            slotGridMinutes = 15,
+            cancelCutoffHours = 12,
+            rescheduleCutoffHours = 12,
+        })).StatusCode);
 
         Authorize(client, TestJwt.User(ownerA, businessA.Id, "BusinessOwner"));
         var alpha = await client.GetFromJsonAsync<BusinessBody>("/api/businesses/current", Json);
         Assert.NotNull(alpha);
         Assert.Equal("Alpha", alpha.Name);
         Assert.Equal(businessA.Id, alpha.Id);
+        Assert.Equal(60, alpha.Policy.MinimumNoticeMinutes);
+        var alphaJson = await client.GetStringAsync("/api/businesses/current");
+        Assert.Contains("Monday", alphaJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("Tuesday", alphaJson, StringComparison.Ordinal);
 
         Authorize(client, TestJwt.User(ownerB, businessB.Id, "BusinessOwner"));
         var beta = await client.GetFromJsonAsync<BusinessBody>("/api/businesses/current", Json);

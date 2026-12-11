@@ -163,6 +163,22 @@ public sealed class IdentityFlowTests(IdentityInfra infra)
         Assert.Equal(HttpStatusCode.TooManyRequests, (await client.PostAsJsonAsync("/api/identity/register", new { email = "third@example.com", password = "ChangeMe123!" })).StatusCode);
     }
 
+    [Fact]
+    public async Task Login_is_rate_limited()
+    {
+        using var factory = infra.Factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("RateLimiting:LoginPermitLimit", "2");
+        });
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", "203.0.113.20");
+        var body = new { email = "nobody@example.com", password = "ChangeMe123!" };
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/identity/login", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/identity/login", body)).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.PostAsJsonAsync("/api/identity/login", body)).StatusCode);
+    }
+
     private async Task<string> ReadTokenAsync(string email, string subject)
     {
         using var http = new HttpClient { BaseAddress = new Uri($"http://localhost:{infra.MailpitHttpPort}") };

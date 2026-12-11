@@ -15,6 +15,11 @@ public static class ApiResults
 
     private static IActionResult Problem(ControllerBase controller, Failure failure)
     {
+        if (failure.Code == FailureCodes.Conflict && failure.Detail.Contains("no longer available", StringComparison.Ordinal))
+        {
+            SchedulyMetrics.BookingConflicts.Add(1);
+        }
+
         var status = failure.Code switch
         {
             FailureCodes.Validation => StatusCodes.Status400BadRequest,

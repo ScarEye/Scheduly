@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Scheduly.BuildingBlocks.Application;
 
 namespace Scheduly.Notification.Application;
 
@@ -25,6 +26,7 @@ public static class NotificationApplication
 {
     public static IServiceCollection AddNotificationApplication(this IServiceCollection services)
     {
+        SchedulyMetrics.Touch();
         services.AddScoped<AppointmentNotifier>();
         services.AddScoped<ListAppointmentDeliveries>();
         return services;

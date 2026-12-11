@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using NpgsqlTypes;
+using Scheduly.BuildingBlocks.Application;
 using Scheduly.BuildingBlocks.Messaging;
 
 namespace Scheduly.Appointment.Infrastructure.Persistence;
@@ -130,8 +131,23 @@ public sealed class IdempotencyRecord
     public DateTimeOffset CreatedAt { get; set; }
 }
 
-public sealed class SchedulyAppointmentDbContext(DbContextOptions<SchedulyAppointmentDbContext> options) : DbContext(options)
+public sealed class SchedulyAppointmentDbContext : DbContext
 {
+    private readonly IQueryTenant _tenant;
+
+    public SchedulyAppointmentDbContext(DbContextOptions<SchedulyAppointmentDbContext> options)
+        : this(options, EmptyTenant.Instance)
+    {
+    }
+
+    public SchedulyAppointmentDbContext(DbContextOptions<SchedulyAppointmentDbContext> options, IQueryTenant tenant)
+        : base(options)
+    {
+        _tenant = tenant;
+    }
+
+    public Guid CurrentBusinessId => _tenant.BusinessId;
+
     public DbSet<AppointmentRecord> Appointments => Set<AppointmentRecord>();
 
     public DbSet<AppointmentHistoryRecord> History => Set<AppointmentHistoryRecord>();
@@ -164,6 +180,7 @@ public sealed class SchedulyAppointmentDbContext(DbContextOptions<SchedulyAppoin
             entity.Property(row => row.TokenHash).HasMaxLength(32);
             entity.HasIndex(row => row.TokenHash).IsUnique();
             entity.HasIndex(row => new { row.BusinessId, row.EmployeeId, row.VisitStart });
+            entity.HasQueryFilter(row => CurrentBusinessId == Guid.Empty || row.BusinessId == CurrentBusinessId);
             entity.Property<NpgsqlRange<DateTime>>("BlockedRange")
                 .HasColumnType("tstzrange")
                 .HasComputedColumnSql("tstzrange(blocked_start, blocked_end, '[)')", stored: true);
@@ -178,6 +195,7 @@ public sealed class SchedulyAppointmentDbContext(DbContextOptions<SchedulyAppoin
             entity.Property(row => row.Channel).HasMaxLength(16);
             entity.Property(row => row.Reason).HasMaxLength(500);
             entity.HasIndex(row => row.AppointmentId);
+            entity.HasQueryFilter(row => CurrentBusinessId == Guid.Empty || row.BusinessId == CurrentBusinessId);
         });
 
         builder.Entity<IdempotencyRecord>(entity =>
@@ -188,10 +206,20 @@ public sealed class SchedulyAppointmentDbContext(DbContextOptions<SchedulyAppoin
             entity.Property(row => row.IdempotencyKey).HasMaxLength(200);
             entity.Property(row => row.PayloadHash).HasMaxLength(64);
             entity.HasIndex(row => new { row.BusinessId, row.IdempotencyKey }).IsUnique();
+            entity.HasQueryFilter(row => CurrentBusinessId == Guid.Empty || row.BusinessId == CurrentBusinessId);
         });
 
         SnakeCase.Apply(builder);
         builder.Entity<AppointmentRecord>().ToTable("appointment");
+    }
+
+    private sealed class EmptyTenant : IQueryTenant
+    {
+        public static readonly EmptyTenant Instance = new();
+
+        public Guid BusinessId => Guid.Empty;
+
+        public void Use(Guid businessId) => _ = businessId;
     }
 }
 

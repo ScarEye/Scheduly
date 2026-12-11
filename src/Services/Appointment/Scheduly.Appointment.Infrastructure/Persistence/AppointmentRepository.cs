@@ -10,7 +10,24 @@ namespace Scheduly.Appointment.Infrastructure.Persistence;
 
 public sealed class AppointmentRepository(SchedulyAppointmentDbContext db, IBookingOverlapGate gate) : IAppointmentRepository
 {
-    public async Task<Result<AppointmentView>> CreateAsync(
+    public Task<Result<AppointmentView>> CreateAsync(
+        AppointmentBooking booking,
+        IReadOnlyList<Guid> candidateEmployeeIds,
+        IReadOnlyDictionary<Guid, string> employeeNames,
+        string idempotencyKey,
+        string payloadFingerprint,
+        string rawToken,
+        CancellationToken cancellationToken) =>
+        RetryAsync(() => CreateOnceAsync(
+            booking,
+            candidateEmployeeIds,
+            employeeNames,
+            idempotencyKey,
+            payloadFingerprint,
+            rawToken,
+            cancellationToken));
+
+    private async Task<Result<AppointmentView>> CreateOnceAsync(
         AppointmentBooking booking,
         IReadOnlyList<Guid> candidateEmployeeIds,
         IReadOnlyDictionary<Guid, string> employeeNames,
@@ -163,7 +180,10 @@ public sealed class AppointmentRepository(SchedulyAppointmentDbContext db, IBook
         return rows.Select(AppointmentMapper.ToDomain).ToArray();
     }
 
-    public async Task<Result> SaveAsync(AppointmentBooking booking, CancellationToken cancellationToken)
+    public Task<Result> SaveAsync(AppointmentBooking booking, CancellationToken cancellationToken) =>
+        RetryAsync(() => SaveOnceAsync(booking, cancellationToken));
+
+    private async Task<Result> SaveOnceAsync(AppointmentBooking booking, CancellationToken cancellationToken)
     {
         var row = await db.Appointments.SingleOrDefaultAsync(
             appointment => appointment.Id == booking.Id && appointment.BusinessId == booking.BusinessId,
@@ -253,6 +273,21 @@ public sealed class AppointmentRepository(SchedulyAppointmentDbContext db, IBook
             : Result<AppointmentView>.Success(view);
     }
 
+    private async Task<T> RetryAsync<T>(Func<Task<T>> action)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await action();
+            }
+            catch (Exception exception) when (attempt < 3 && PostgresErrors.IsTransient(exception))
+            {
+                db.ChangeTracker.Clear();
+            }
+        }
+    }
+
     private static DateTimeOffset Utc(DateTimeOffset value) => value.ToUniversalTime();
 
     private static AppointmentNotice Notice(AppointmentBooking booking, string? token) => new(
@@ -274,6 +309,19 @@ internal static class PostgresErrors
     public static bool IsUnique(DbUpdateException exception) => Has(exception, "23505");
 
     public static bool IsExclusion(DbUpdateException exception) => Has(exception, "23P01");
+
+    public static bool IsTransient(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException postgres && postgres.SqlState is "40P01" or "40001")
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool Has(Exception exception, string state)
     {

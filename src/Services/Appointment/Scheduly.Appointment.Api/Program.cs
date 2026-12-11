@@ -29,6 +29,7 @@ await AppointmentInfrastructure.PrepareAppointmentAsync(app.Services);
 app.UseSchedulyDefaults(mapControllers: false);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseQueryTenant();
 app.MapControllers();
 app.Run();
 

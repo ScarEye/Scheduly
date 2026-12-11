@@ -27,6 +27,7 @@ if (!app.Environment.IsEnvironment("Testing"))
 app.UseSchedulyDefaults(mapControllers: false);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseQueryTenant();
 app.MapControllers();
 app.Run();
 

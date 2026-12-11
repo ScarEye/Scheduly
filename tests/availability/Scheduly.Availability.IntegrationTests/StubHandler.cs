@@ -18,6 +18,7 @@ public sealed class StubHandler(StubWorld world) : HttpMessageHandler
 
         if (path.Contains("/booking-context", StringComparison.Ordinal))
         {
+            world.LastBookingContextPath = path;
             if (world.BusinessFails)
             {
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));

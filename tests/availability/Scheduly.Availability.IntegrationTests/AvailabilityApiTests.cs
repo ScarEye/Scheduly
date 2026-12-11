@@ -81,11 +81,28 @@ public sealed class AvailabilityApiTests(AvailabilityApiFactory factory) : IClas
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Other_business_queries_its_own_id()
+    {
+        factory.World.BusinessFails = false;
+        var other = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff");
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestJwt.User(Guid.NewGuid(), other));
+
+        var response = await client.GetAsync($"/api/availability?serviceId={ServiceId}&date=2026-06-15");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(other.ToString(), factory.World.LastBookingContextPath, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(BusinessId.ToString(), factory.World.LastBookingContextPath, StringComparison.OrdinalIgnoreCase);
+    }
 }
 
 public sealed class StubWorld
 {
     public bool BusinessFails { get; set; }
+
+    public string? LastBookingContextPath { get; set; }
 
     public Guid EmployeeId { get; } = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
 }

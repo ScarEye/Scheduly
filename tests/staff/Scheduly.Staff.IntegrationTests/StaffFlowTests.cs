@@ -144,6 +144,69 @@ public sealed class StaffFlowTests(StaffInfra infra)
         Assert.Equal(HttpStatusCode.Unauthorized, serviceRejected.StatusCode);
     }
 
+    [Fact]
+    public async Task Other_business_cannot_read_or_write_ids()
+    {
+        var businessA = Guid.NewGuid();
+        var businessB = Guid.NewGuid();
+        var ownerA = StaffJwt.User(Guid.NewGuid(), businessA, "BusinessOwner");
+        var ownerB = StaffJwt.User(Guid.NewGuid(), businessB, "BusinessOwner");
+        var email = $"hidden-{Guid.NewGuid():N}@example.com";
+        var employee = await InviteAndAcceptAsync(ownerA, businessA, email, manageOwnSchedule: false);
+        var service = await CreateServiceAsync(ownerA, FixedHaircut());
+        await AssignAsync(ownerA, service.Id, employee.Id);
+
+        using var listedEmployees = await infra.Employee.SendAsync(StaffHttp.Send(HttpMethod.Get, "/api/employees", ownerB));
+        using var listedServices = await infra.Catalog.SendAsync(StaffHttp.Send(HttpMethod.Get, "/api/services", ownerB));
+        var employeeList = await listedEmployees.Content.ReadAsStringAsync();
+        var serviceList = await listedServices.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, listedEmployees.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, listedServices.StatusCode);
+        Assert.DoesNotContain(employee.Id.ToString(), employeeList, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(service.Id.ToString(), serviceList, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(email, employeeList, StringComparison.OrdinalIgnoreCase);
+
+        using var getEmployee = await infra.Employee.SendAsync(StaffHttp.Send(HttpMethod.Get, $"/api/employees/{employee.Id}", ownerB));
+        using var updateEmployee = await infra.Employee.SendAsync(StaffHttp.Send(HttpMethod.Put, $"/api/employees/{employee.Id}", ownerB, new { name = "Taken", bookOnBehalf = true, manageOwnSchedule = true }));
+        using var schedule = await infra.Employee.SendAsync(StaffHttp.Send(HttpMethod.Put, $"/api/employees/{employee.Id}/schedule", ownerB, MondaySchedule()));
+        using var timeOff = await infra.Employee.SendAsync(StaffHttp.Send(HttpMethod.Post, $"/api/employees/{employee.Id}/time-off", ownerB, new { startsAt = "2026-12-20T09:00:00Z", endsAt = "2026-12-20T12:00:00Z" }));
+        using var removeTimeOff = await infra.Employee.SendAsync(StaffHttp.Send(HttpMethod.Delete, $"/api/employees/{employee.Id}/time-off/{Guid.NewGuid()}", ownerB));
+        using var deactivate = await infra.Employee.SendAsync(StaffHttp.Send(HttpMethod.Post, $"/api/employees/{employee.Id}/deactivate", ownerB));
+        using var getService = await infra.Catalog.SendAsync(StaffHttp.Send(HttpMethod.Get, $"/api/services/{service.Id}", ownerB));
+        using var updateService = await infra.Catalog.SendAsync(StaffHttp.Send(HttpMethod.Put, $"/api/services/{service.Id}", ownerB, FixedHaircut()));
+        using var assign = await infra.Catalog.SendAsync(StaffHttp.Send(HttpMethod.Post, $"/api/services/{service.Id}/assignments", ownerB, new { employeeId = employee.Id }));
+        using var unassign = await infra.Catalog.SendAsync(StaffHttp.Send(HttpMethod.Delete, $"/api/services/{service.Id}/assignments/{employee.Id}", ownerB));
+
+        Assert.Equal(HttpStatusCode.NotFound, getEmployee.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, updateEmployee.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, schedule.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, timeOff.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, removeTimeOff.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, deactivate.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, getService.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, updateService.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, assign.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unassign.StatusCode);
+
+        var stillThere = await ReadServiceAsync(ownerA, service.Id);
+        Assert.Contains(employee.Id, stillThere.EmployeeIds);
+        using var stillActive = await infra.Employee.SendAsync(StaffHttp.Send(HttpMethod.Get, $"/api/employees/{employee.Id}", ownerA));
+        Assert.Equal(HttpStatusCode.OK, stillActive.StatusCode);
+
+        var foreignEmail = $"foreign-{Guid.NewGuid():N}@example.com";
+        using var foreignEmployee = await infra.Employee.SendAsync(StaffHttp.Send(HttpMethod.Post, "/api/employees", ownerB, new { email = foreignEmail, name = "Foreign", bookOnBehalf = false, manageOwnSchedule = false }));
+        using var foreignService = await infra.Catalog.SendAsync(StaffHttp.Send(HttpMethod.Post, "/api/services", ownerB, FixedHaircut()));
+        Assert.Equal(HttpStatusCode.Created, foreignEmployee.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, foreignService.StatusCode);
+        using var ownerEmployees = await infra.Employee.SendAsync(StaffHttp.Send(HttpMethod.Get, "/api/employees", ownerA));
+        using var ownerServices = await infra.Catalog.SendAsync(StaffHttp.Send(HttpMethod.Get, "/api/services", ownerA));
+        Assert.DoesNotContain(foreignEmail, await ownerEmployees.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        var ownerServiceText = await ownerServices.Content.ReadAsStringAsync();
+        var foreignServiceBody = await foreignService.Content.ReadFromJsonAsync<ServiceBody>(Json);
+        Assert.NotNull(foreignServiceBody);
+        Assert.DoesNotContain(foreignServiceBody.Id.ToString(), ownerServiceText, StringComparison.OrdinalIgnoreCase);
+    }
+
     private async Task<EmployeeBody> InviteAndAcceptAsync(string ownerToken, Guid businessId, string email, bool manageOwnSchedule)
     {
         using var invited = await infra.Employee.SendAsync(StaffHttp.Send(

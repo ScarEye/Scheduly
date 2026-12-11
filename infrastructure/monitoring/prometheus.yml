@@ -1,0 +1,4 @@
+scrape_configs:
+  - job_name: scheduly
+    static_configs:
+      - targets: ["otel-collector:8889"]
